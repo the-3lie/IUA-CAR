@@ -19,6 +19,8 @@ export type ScanEntree = {
 export type EtudiantResume = {
   id: number; nom: string; matricule: string; car: string | null;
   montant_du: number; total_paye: number; solde: number; statut: Statut;
+  /** Photo (data URL) si l'administration en a enregistré une. */
+  photo: string | null;
 };
 
 export type ScanSortie = {
@@ -74,7 +76,7 @@ export async function traiterLot(entrees: ScanEntree[], controleurId: number): P
     ...dejaVus.map((r) => r.etudiant_id).filter((x: unknown): x is number => !!x),
   ];
   const etudiants = await query<any>(
-    `SELECT id, matricule, nom, car_id, montant_du, total_paye, solde, actif, jeton_qr
+    `SELECT id, matricule, nom, car_id, montant_du, total_paye, solde, actif, jeton_qr, photo
        FROM etudiants WHERE jeton_qr = ANY($1::text[]) OR id = ANY($2::int[]) OR matricule = ANY($3::text[])
           OR regexp_replace(matricule, '[^A-Z0-9]', '', 'g') = ANY($4::text[])`,
     [jetons, ids, matricules, cles],
@@ -91,6 +93,7 @@ export async function traiterLot(entrees: ScanEntree[], controleurId: number): P
   const resume = (e: any): EtudiantResume => ({
     id: e.id, nom: e.nom, matricule: e.matricule, car: e.car_id ? nomCar(e.car_id) : null,
     montant_du: e.montant_du, total_paye: e.total_paye, solde: e.solde, statut: statutPaiement(e, regle, new Date()),
+    photo: e.photo ?? null,
   });
 
   // Passages récents des étudiants concernés, pour repérer les doublons (même minute).

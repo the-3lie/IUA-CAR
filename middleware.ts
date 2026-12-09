@@ -4,6 +4,7 @@ import { COOKIE, verifier, type Role } from '@/lib/jwt';
 const ESPACES: { prefixe: string; role: Role }[] = [
   { prefixe: '/etudiant', role: 'etudiant' },
   { prefixe: '/controleur', role: 'controleur' },
+  { prefixe: '/chauffeur', role: 'chauffeur' },
   { prefixe: '/admin', role: 'admin' },
 ];
 
@@ -21,4 +22,4 @@ export async function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ['/etudiant/:path*', '/controleur/:path*', '/admin/:path*'] };
+export const config = { matcher: ['/etudiant/:path*', '/controleur/:path*', '/chauffeur/:path*', '/admin/:path*'] };

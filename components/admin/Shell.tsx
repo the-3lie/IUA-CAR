@@ -7,9 +7,10 @@ import { deconnecter } from '@/lib/client';
 
 const LIENS = [
   { href: '/admin', texte: 'Tableau de bord' },
+  { href: '/admin/suivi', texte: 'Suivi des cars' },
   { href: '/admin/import', texte: 'Import Excel' },
   { href: '/admin/etudiants', texte: 'Étudiants' },
-  { href: '/admin/controleurs', texte: 'Contrôleurs' },
+  { href: '/admin/controleurs', texte: 'Contrôleurs et chauffeurs' },
   { href: '/admin/rapports', texte: 'Rapports' },
   { href: '/admin/parametres', texte: 'Paramètres' },
   { href: '/admin/journal', texte: 'Journal' },

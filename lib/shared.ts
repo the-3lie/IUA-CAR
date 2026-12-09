@@ -261,3 +261,18 @@ export function normaliserCar(v: unknown): string | null {
   if (m) return `CAR ${m[1]}`;
   return s.toUpperCase();
 }
+
+/**
+ * Sépare « KOUASSI Jean Marc » en nom (mots en majuscules en tête) et prénoms (le reste).
+ * Si aucun mot n'est en minuscules, le premier mot est le nom et le reste les prénoms.
+ */
+export function separerNom(complet: string): { nom: string; prenoms: string } {
+  const mots = complet.trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return { nom: '', prenoms: '' };
+  const maj = (m: string) => m === m.toUpperCase() && m !== m.toLowerCase();
+  let i = 0;
+  while (i < mots.length && maj(mots[i])) i++;
+  if (i === 0) i = 1; // « Jean Kouassi » : on garde au moins un mot de nom
+  if (i === mots.length && mots.length > 1) i = 1; // tout en majuscules : premier mot = nom
+  return { nom: mots.slice(0, i).join(' '), prenoms: mots.slice(i).join(' ') };
+}

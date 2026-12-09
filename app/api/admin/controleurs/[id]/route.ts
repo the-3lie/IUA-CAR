@@ -11,8 +11,8 @@ const schema = z.object({ actif: z.boolean().optional(), reinitialiser_mot_de_pa
 export const PATCH = route(['admin'], async ({ req, params, session }) => {
   const id = entierId(params.id);
   const d = await corps(req, schema);
-  const rows = await sql<any>`SELECT identifiant FROM utilisateurs WHERE id = ${id} AND role = 'controleur'`;
-  if (!rows[0]) throw new ApiError(404, 'Contrôleur introuvable.');
+  const rows = await sql<any>`SELECT identifiant FROM utilisateurs WHERE id = ${id} AND role IN ('controleur', 'chauffeur')`;
+  if (!rows[0]) throw new ApiError(404, 'Compte introuvable.');
   const ident = rows[0].identifiant;
   let mot_de_passe: string | undefined;
   if (d.actif !== undefined) {

@@ -52,3 +52,14 @@ button:disabled { cursor: not-allowed; }
 /* Minuterie des 2 s d'affichage du résultat */
 @keyframes minuterie { from { width: 100%; } to { width: 0; } }
 .minuterie { animation-name: minuterie; animation-timing-function: linear; animation-fill-mode: forwards; }
+
+/* Carte de suivi des cars (Leaflet) */
+.cc-marq { background: transparent; border: 0; }
+.cc-marq-in {
+  position: absolute; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: .35rem; white-space: nowrap;
+  padding: .25rem .65rem; border-radius: 999px; color: #fff; font-weight: 700; font-size: 13px;
+  border: 2px solid #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .35);
+}
+.cc-marq-in.sombre { color: #0b1d33; }
+.cc-marq-in.moi::before { content: ""; width: .6rem; height: .6rem; border-radius: 999px; background: currentColor; }

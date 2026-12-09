@@ -26,5 +26,6 @@ export async function sessionCourante(): Promise<Session | null> {
 export const ACCUEIL: Record<Session['role'], string> = {
   etudiant: '/etudiant',
   controleur: '/controleur',
+  chauffeur: '/chauffeur',
   admin: '/admin',
 };

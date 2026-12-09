@@ -48,3 +48,24 @@ export async function deconnecter() {
   } catch { /* ignore */ }
   window.location.href = '/connexion';
 }
+
+/** Réduit une photo (≈ 320 px de côté max) et la renvoie en data URL JPEG légère (environ 15 à 30 Ko). */
+export async function redimensionnerPhoto(fichier: File, cote = 320): Promise<string> {
+  const url = URL.createObjectURL(fichier);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, ko) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => ko(new Error('Image illisible.'));
+      i.src = url;
+    });
+    const k = Math.min(1, cote / Math.max(img.width, img.height));
+    const toile = document.createElement('canvas');
+    toile.width = Math.round(img.width * k);
+    toile.height = Math.round(img.height * k);
+    toile.getContext('2d')!.drawImage(img, 0, 0, toile.width, toile.height);
+    return toile.toDataURL('image/jpeg', 0.8);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

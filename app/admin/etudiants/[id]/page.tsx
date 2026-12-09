@@ -4,14 +4,14 @@ import { useParams } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
 import { Btn, Carte, Chargement, Champ, Message, PastilleStatut } from '@/components/ui';
-import { api, ErreurApi } from '@/lib/client';
+import { api, ErreurApi, redimensionnerPhoto } from '@/lib/client';
 import { useApi } from '@/lib/useApi';
 import { fcfa, formatDateHeure, RESULTAT_LABEL, TYPE_LABEL, type Resultat, type Statut } from '@/lib/shared';
 
 type Fiche = {
   id: number; matricule: string; nom: string; car: string | null; actif: boolean; active: boolean; date_activation: string | null;
   code_activation: string | null; montant_du: number; total_paye: number; solde: number; modalites: string | null;
-  statut: Statut; qr: string;
+  statut: Statut; qr: string; photo: string | null;
   passages: { id: string; horodatage: string; type: 'montee' | 'descente'; resultat: Resultat; detail: string | null; doublon: boolean; annule: boolean; car: string | null; controleur: string | null }[];
 };
 
@@ -57,6 +57,33 @@ export default function FicheEtudiant() {
               ))}
             </dl>
             {f.modalites && <p className="mt-4 whitespace-pre-line border-t border-trait pt-3 text-[15px] text-encre-2">{f.modalites}</p>}
+          </Carte>
+
+          <Carte className="p-5">
+            <h2 className="font-display text-lg font-extrabold">Photo</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-4">
+              {f.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={f.photo} alt={`Photo de ${f.nom}`} className="size-24 rounded-xl border border-trait object-cover" />
+              ) : <div className="grid size-24 place-items-center rounded-xl border border-dashed border-trait bg-fond text-xs text-encre-2">Aucune photo</div>}
+              <div className="flex flex-wrap gap-2">
+                <label className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-encre bg-surface px-4 font-semibold hover:bg-fond">
+                  {f.photo ? 'Remplacer la photo' : 'Ajouter une photo'}
+                  <input type="file" accept="image/*" className="sr-only" disabled={occupe} onChange={(e) => {
+                    const fichier = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!fichier) return;
+                    agir(async () => {
+                      const photo = await redimensionnerPhoto(fichier);
+                      await api(`/api/admin/etudiants/${id}`, { method: 'PATCH', corps: { photo } });
+                      return 'Photo enregistrée.';
+                    });
+                  }} />
+                </label>
+                {f.photo && <Btn variante="discret" onClick={() => agir(async () => { await api(`/api/admin/etudiants/${id}`, { method: 'PATCH', corps: { photo: null } }); return 'Photo retirée.'; })}>Retirer</Btn>}
+              </div>
+            </div>
+            <p className="mt-3 text-sm text-encre-2">Affichée au chauffeur quand il scanne la carte ou le QR de l’étudiant.</p>
           </Carte>
 
           <Carte className="p-5">

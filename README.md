@@ -141,3 +141,14 @@ exemple/etudiants-exemple.xlsx
 - Les polices (Bricolage Grotesque, Instrument Sans) se chargent depuis Google Fonts ; sans réseau, des polices système prennent le relais.
 - La caméra exige **HTTPS** (fourni par Vercel).
 - Pour les très gros volumes, la liste hors-ligne contient tous les étudiants (~150 octets chacun, compressés) ; elle est téléchargée une fois par session.
+
+---
+
+## Application chauffeur et suivi en direct
+
+- **Comptes** : *Admin › Contrôleurs et chauffeurs* → créer un compte de type « Chauffeur ». Il se connecte par l'onglet *Contrôleur / Admin* et arrive sur `/chauffeur`.
+- **Chauffeur** : choisit son car, active la localisation (position envoyée toutes les ~8 s), voit sa carte, scanne les cartes/QR (caméra), signale un **retard** ou un **incident** et le marque « réglé ».
+- **Fiche de scan** : photo, nom, prénoms, matricule, car, montant total, déjà payé, reste à payer, statut. Les photos s'ajoutent dans *Admin › Étudiants › fiche étudiant*.
+- **Suivi en direct** : *Admin › Suivi des cars* (tous les cars), `/controleur/suivi` (contrôleurs), et carte « Où est mon car ? » dans l'espace étudiant (son car uniquement).
+- **Base de données** : les nouvelles tables (`positions`, `signalements`), la colonne `photo` et le rôle `chauffeur` sont ajoutés automatiquement au premier lancement, sans toucher aux données existantes.
+- **Limites du web** : la localisation ne fonctionne que page ouverte et écran allumé (HTTPS obligatoire). Le fond de carte (OpenStreetMap/Leaflet) demande une connexion internet.

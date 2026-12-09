@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Btn, Carte, Champ, Chargement, Message, PastilleStatut, Vide } from '@/components/ui';
 import { Marque } from '@/components/Marque';
+import SuiviCars from '@/components/SuiviCars';
 import { api, deconnecter, ErreurApi } from '@/lib/client';
 import { fcfa, formatDate, formatDateHeure, formatHeure, TYPE_LABEL, type Statut } from '@/lib/shared';
 
@@ -108,6 +109,9 @@ export default function EspaceEtudiant() {
           </div>
         </div>
       </div>
+
+      {/* Suivi du car */}
+      <div className="mx-5 mt-6"><SuiviCars mode="etudiant" /></div>
 
       {/* Paiement */}
       <Carte className="mx-5 mt-6 p-5">

@@ -269,6 +269,7 @@ export default function Controleur() {
       <main className="mx-auto max-w-md pb-12">
         <header className="flex items-center justify-between px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
           <Marque />
+          <a href="/controleur/suivi" className="ml-auto mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold underline underline-offset-4">Suivi des cars</a>
           <button onClick={deconnecter} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-encre-2 underline underline-offset-4">Déconnexion</button>
         </header>
         <div className="space-y-6 px-5">

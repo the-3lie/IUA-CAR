@@ -113,6 +113,38 @@ const SCHEMA: string[] = [
   )`,
 ];
 
+/** Évolutions du schéma pour les bases déjà créées (rôle chauffeur, positions, signalements, photos). Rejouable sans risque. */
+const MIGRATIONS: string[] = [
+  `ALTER TABLE utilisateurs DROP CONSTRAINT IF EXISTS utilisateurs_role_check`,
+  `ALTER TABLE utilisateurs ADD CONSTRAINT utilisateurs_role_check CHECK (role IN ('admin','controleur','chauffeur'))`,
+  `ALTER TABLE etudiants ADD COLUMN IF NOT EXISTS photo TEXT`,
+  `CREATE TABLE IF NOT EXISTS positions (
+    chauffeur_id INTEGER PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    car_id INTEGER REFERENCES cars(id) ON DELETE SET NULL,
+    lat DOUBLE PRECISION NOT NULL,
+    lng DOUBLE PRECISION NOT NULL,
+    precision_m DOUBLE PRECISION,
+    vitesse DOUBLE PRECISION,
+    maj_le TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS signalements (
+    id BIGSERIAL PRIMARY KEY,
+    chauffeur_id INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL,
+    car_id INTEGER REFERENCES cars(id) ON DELETE SET NULL,
+    type TEXT NOT NULL CHECK (type IN ('retard','incident')),
+    categorie TEXT,
+    minutes INTEGER,
+    message TEXT,
+    lat DOUBLE PRECISION,
+    lng DOUBLE PRECISION,
+    statut TEXT NOT NULL DEFAULT 'ouvert' CHECK (statut IN ('ouvert','resolu')),
+    cree_le TIMESTAMPTZ NOT NULL DEFAULT now(),
+    resolu_le TIMESTAMPTZ
+  )`,
+  // Dernier élément : sert de témoin (s'il existe, tout ce qui précède est en place).
+  `CREATE INDEX IF NOT EXISTS idx_signalements_cree ON signalements(cree_le DESC)`,
+];
+
 async function brut<T = Row>(text: string, params: unknown[] = []): Promise<T[]> {
   return avecReessai(() => getClient().query(text, params as any[]) as unknown as Promise<T[]>);
 }
@@ -122,6 +154,10 @@ async function initialiser(): Promise<void> {
   const temoin = await brut(`SELECT to_regclass('public.tentatives') AS t`);
   if (!temoin[0]?.t) {
     for (const stmt of SCHEMA) await brut(stmt);
+  }
+  const migre = await brut(`SELECT to_regclass('public.idx_signalements_cree') AS t`);
+  if (!migre[0]?.t) {
+    for (const stmt of MIGRATIONS) await brut(stmt);
   }
   await creerAdmin();
 }

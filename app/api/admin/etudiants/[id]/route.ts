@@ -21,11 +21,17 @@ export const GET = route(['admin'], async ({ params }) => {
     active: !!e.mot_de_passe_hash, date_activation: e.date_activation,
     code_activation: e.mot_de_passe_hash ? null : e.code_activation,
     montant_du: e.montant_du, total_paye: e.total_paye, solde: e.solde, modalites: e.modalites,
-    statut: statutPaiement(e, regle), qr: contenuQr(e, qr), passages,
+    statut: statutPaiement(e, regle), qr: contenuQr(e, qr), passages, photo: e.photo ?? null,
   };
 });
 
-const patch = z.object({ car: z.string().trim().max(40).nullable().optional(), actif: z.boolean().optional() });
+// Photo réduite côté navigateur (≈ 300 px) ; on refuse tout ce qui n'est pas une petite image JPEG/PNG/WebP.
+const photoSchema = z.string().max(200_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Image invalide.');
+const patch = z.object({
+  car: z.string().trim().max(40).nullable().optional(),
+  actif: z.boolean().optional(),
+  photo: photoSchema.nullable().optional(),
+});
 
 export const PATCH = route(['admin'], async ({ req, params, session }) => {
   const id = entierId(params.id);
@@ -45,6 +51,10 @@ export const PATCH = route(['admin'], async ({ req, params, session }) => {
   if (d.actif !== undefined) {
     await sql`UPDATE etudiants SET actif = ${d.actif}, maj_le = now() WHERE id = ${id}`;
     await journaliser(session, d.actif ? 'etudiant.reactive' : 'etudiant.desactive', mat);
+  }
+  if (d.photo !== undefined) {
+    await sql`UPDATE etudiants SET photo = ${d.photo}, maj_le = now() WHERE id = ${id}`;
+    await journaliser(session, d.photo ? 'etudiant.photo' : 'etudiant.photo_retiree', mat);
   }
   return { ok: true };
 });

@@ -2,7 +2,7 @@ import { route } from '@/lib/api';
 import { query } from '@/lib/db';
 import { normaliser } from '@/lib/shared';
 
-export const GET = route(['controleur'], async ({ req }) => {
+export const GET = route(['controleur', 'chauffeur'], async ({ req }) => {
   const q = (new URL(req.url).searchParams.get('q') ?? '').replace(/[%_\\]/g, '').trim().slice(0, 60);
   if (q.length < 2) return { etudiants: [] };
   const etudiants = await query(

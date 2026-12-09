@@ -1,7 +1,7 @@
 import { route } from '@/lib/api';
 import { DEBUT_JOUR_SQL, query } from '@/lib/db';
 
-export const GET = route(['controleur'], async ({ session }) => {
+export const GET = route(['controleur', 'chauffeur'], async ({ session }) => {
   const scans = await query(
     `SELECT p.id, p.horodatage, p.type, p.resultat, p.detail, p.doublon, p.client_uid,
             e.nom AS etudiant, e.matricule, p.nom_saisi, c.nom AS car

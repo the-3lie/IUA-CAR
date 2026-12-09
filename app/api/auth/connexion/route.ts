@@ -53,5 +53,5 @@ export const POST = routePublique(async ({ req }) => {
   if (!u.actif) throw new ApiError(403, 'Compte désactivé. Contactez l’administrateur.');
   await effacerEchecs(cleId);
   await ouvrirSession({ uid: u.id, role: u.role, nom: u.nom });
-  return { role: u.role, redirection: ACCUEIL[u.role as 'admin' | 'controleur'] };
+  return { role: u.role, redirection: ACCUEIL[u.role as 'admin' | 'controleur' | 'chauffeur'] };
 });

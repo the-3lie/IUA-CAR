@@ -3,8 +3,8 @@
 const VERSION = 'cc-v1';
 const STATIQUE = `${VERSION}-statique`;
 const PAGES = `${VERSION}-pages`;
-const PAGES_MISES_EN_CACHE = ['/etudiant', '/controleur', '/connexion', '/activation'];
-const REPLI = ['/etudiant', '/controleur', '/connexion'];
+const PAGES_MISES_EN_CACHE = ['/etudiant', '/controleur', '/chauffeur', '/connexion', '/activation'];
+const REPLI = ['/etudiant', '/controleur', '/chauffeur', '/connexion'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
