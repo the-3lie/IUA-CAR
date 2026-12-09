@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { COOKIE, dureeSession, signer, verifier, type Session } from './jwt';
 
 export async function ouvrirSession(s: Session) {
@@ -19,6 +19,9 @@ export async function fermerSession() {
 }
 
 export async function sessionCourante(): Promise<Session | null> {
+  // Application mobile (Expo) : jeton dans l'en-tête Authorization ; navigateur : cookie.
+  const auth = (await headers()).get('authorization');
+  if (auth?.toLowerCase().startsWith('bearer ')) return verifier(auth.slice(7).trim());
   const jar = await cookies();
   return verifier(jar.get(COOKIE)?.value);
 }

@@ -4,6 +4,7 @@ import { ApiError } from '@/lib/errors';
 import { corps, ipClient, routePublique } from '@/lib/api';
 import { sql } from '@/lib/db';
 import { ouvrirSession, ACCUEIL } from '@/lib/session';
+import { signer } from '@/lib/jwt';
 import { effacerEchecs, enregistrerEchec, verifierBlocage } from '@/lib/ratelimit';
 
 const schema = z.object({
@@ -51,6 +52,13 @@ export const POST = routePublique(async ({ req }) => {
   if (!u) { await comparerFaux(); return echec(); }
   if (!(await bcrypt.compare(mot_de_passe, u.mot_de_passe_hash))) return echec();
   if (!u.actif) throw new ApiError(403, 'Compte désactivé. Contactez l’administrateur.');
+  // Application mobile : réservée aux chauffeurs, elle reçoit un jeton au lieu d'un cookie.
+  if (req.headers.get('x-client') === 'mobile') {
+    if (u.role !== 'chauffeur') throw new ApiError(403, 'Cette application est réservée aux chauffeurs.');
+    await effacerEchecs(cleId);
+    const token = await signer({ uid: u.id, role: 'chauffeur', nom: u.nom });
+    return { role: 'chauffeur', nom: u.nom, token };
+  }
   await effacerEchecs(cleId);
   await ouvrirSession({ uid: u.id, role: u.role, nom: u.nom });
   return { role: u.role, redirection: ACCUEIL[u.role as 'admin' | 'controleur' | 'chauffeur'] };
