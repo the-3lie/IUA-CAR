@@ -126,7 +126,7 @@ export default function Lecteur({ onCode }: { onCode: (texte: string) => void })
     <div className="relative overflow-hidden rounded-2xl">
       <video
         ref={video} playsInline muted autoPlay
-        className={cx('aspect-[4/3] w-full border-4 bg-black object-cover transition-colors', flash ? 'border-car' : 'border-encre')}
+        className={cx('aspect-[4/3] w-full border-4 bg-black object-cover transition-colors', flash ? 'border-car' : 'border-iua')}
       />
       <div className="pointer-events-none absolute inset-[16%] rounded-2xl border-2 border-white/50" aria-hidden />
       {etat === 'pret' && (lampe !== null || zoomMax > 1) && (
@@ -145,7 +145,7 @@ export default function Lecteur({ onCode }: { onCode: (texte: string) => void })
       )}
       {etat === 'demarrage' && <p className="absolute inset-0 grid place-items-center text-white">Ouverture de la caméra…</p>}
       {etat === 'refuse' && (
-        <div className="absolute inset-0 grid place-items-center bg-encre p-6 text-center text-white">
+        <div className="absolute inset-0 grid place-items-center bg-iua p-6 text-center text-white">
           <p>Caméra inaccessible. Autorisez l’accès à la caméra dans votre navigateur (HTTPS requis), puis rechargez la page. En attendant, utilisez la recherche manuelle.</p>
         </div>
       )}

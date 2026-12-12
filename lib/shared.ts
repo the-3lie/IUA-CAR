@@ -34,7 +34,20 @@ export const RESULTAT_LABEL: Record<Resultat, string> = {
 
 export const TYPE_LABEL: Record<TypePassage, string> = { montee: 'Montée', descente: 'Descente' };
 
-export type EtudiantPaiement = { montant_du: number; total_paye: number; solde: number };
+/** Montants exigés (cumul payé) à chaque trimestre pour le car de l'étudiant ; null = car sans tarif → règle par défaut. */
+export type ReqT = { req_t1?: number | null; req_t2?: number | null; req_t3?: number | null };
+export type EtudiantPaiement = { montant_du: number; total_paye: number; solde: number } & ReqT;
+
+const aTarifCar = (e: ReqT) => e.req_t1 != null || e.req_t2 != null || e.req_t3 != null;
+
+/** Trimestre en cours (1, 2 ou 3) selon les dates réglées : T1 de la réinit. à la bascule 1, T2 jusqu'à la bascule 2, T3 jusqu'à la réinit. */
+export function trimestre(p: Paliers, date: Date = new Date()): 1 | 2 | 3 {
+  const j = (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
+  if (j >= md(p.bascule1) || j < md(p.bascule2)) return 2;
+  if (j < md(p.reinit)) return 3;
+  return 1;
+}
+
 
 const md = (s: string) => { const [m, d] = s.split('-').map(Number); return m * 100 + d; };
 
@@ -53,7 +66,11 @@ function phaseSolde(p: Paliers, date: Date): boolean {
 }
 
 /** Montant que l'étudiant doit avoir payé (cumul) pour être « à jour » à la date donnée. */
-export function montantRequis(e: Pick<EtudiantPaiement, 'montant_du'>, regle: Regle, date: Date = new Date()): number {
+export function montantRequis(e: Pick<EtudiantPaiement, 'montant_du'> & ReqT, regle: Regle, date: Date = new Date()): number {
+  // Tarif du car (réglé par l'administrateur) : il a la priorité sur la règle par défaut.
+  const t = trimestre(regle.paliers, date);
+  const duCar = t === 1 ? e.req_t1 : t === 2 ? e.req_t2 : e.req_t3;
+  if (duCar != null) return Number(duCar) || 0;
   const du = Number(e.montant_du) || 0;
   if (regle.mode === 'montant') return regle.valeur;
   if (regle.mode === 'pourcentage') return du > 0 ? (du * regle.valeur) / 100 : 0;
@@ -72,6 +89,7 @@ export function estSolde(e: EtudiantPaiement, regle: Regle, date: Date = new Dat
   const paye = Number(e.total_paye) || 0;
   const du = Number(e.montant_du) || 0;
   if (paye <= 0) return false;
+  if (aTarifCar(e)) return du > 0 && paye >= du - 0.001; // car avec tarif : soldé = toute l'année payée
   if (regle.mode !== 'paliers') return du <= 0 ? (Number(e.solde) || 0) <= 0 : paye >= du - 0.001;
   if (!phaseSolde(regle.paliers, date)) return false;
   const cible = du > 0 ? Math.min(du, regle.paliers.p3) : regle.paliers.p3;
@@ -86,8 +104,8 @@ export function statutPaiement(e: EtudiantPaiement, regle: Regle, date: Date = n
 }
 
 /** Prochaine échéance qui relève le montant exigé (null si aucune ou si la règle n'est pas à paliers). */
-export function prochainPalier(e: Pick<EtudiantPaiement, 'montant_du'> & Partial<Pick<EtudiantPaiement, 'total_paye'>>, regle: Regle, date: Date = new Date()): { date: string; montant: number } | null {
-  if (regle.mode !== 'paliers') return null;
+export function prochainPalier(e: Pick<EtudiantPaiement, 'montant_du'> & Partial<Pick<EtudiantPaiement, 'total_paye'>> & ReqT, regle: Regle, date: Date = new Date()): { date: string; montant: number } | null {
+  if (regle.mode !== 'paliers' && !aTarifCar(e)) return null;
   const p = regle.paliers;
   const y = date.getUTCFullYear();
   const actuel = montantRequis(e, regle, date);
@@ -141,6 +159,9 @@ export type EtudiantScan = {
   total_paye: number;
   solde: number;
   actif: boolean;
+  req_t1?: number | null;
+  req_t2?: number | null;
+  req_t3?: number | null;
 };
 
 export type Evaluation = { resultat: Resultat; detail: string };
@@ -155,10 +176,12 @@ export function evaluer(
   regle: Regle,
   nomCar: (id: number | null) => string,
   date: Date = new Date(),
+  /** Vrai si le car de l'étudiant et le car scanné desservent la même ligne (sinon : même car uniquement). */
+  memeLigne?: (carEtudiant: number | null, carScan: number) => boolean,
 ): Evaluation {
   if (!e.actif) return { resultat: 'desactive', detail: 'Compte désactivé par l’administration' };
   const paye = Number(e.total_paye) || 0;
-  const autreCar = e.car_id !== carScanId ? `Rattaché à ${e.car_id ? nomCar(e.car_id) : 'aucun car'}` : null;
+  const autreCar = !(memeLigne ? memeLigne(e.car_id, carScanId) : e.car_id === carScanId) ? `Rattaché à ${e.car_id ? nomCar(e.car_id) : 'aucun car'}` : null;
   if (paye <= 0) return { resultat: 'non_solde', detail: 'Pas à jour : aucun paiement enregistré' };
   const requis = montantRequis(e, regle, date);
   if (paye < requis - 0.001) {

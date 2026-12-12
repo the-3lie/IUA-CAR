@@ -4,14 +4,18 @@
   --font-display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
   --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  /* Signalétique routière : bleu nuit, jaune signal, fond bitume clair */
-  --color-fond: #eef1f4;
+  /* Charte IUA : bleu #2170E4 + bleu profond #014F8C */
+  --color-iua: #2170E4;   /* bleu principal (boutons, accents) */
+  --color-profond: #014F8C; /* bleu profond (barres, menu, survols) */   /* couleur de marque : une seule valeur à changer */
+  --color-nuit: #0d2a47;  /* encre fixe (texte sur fonds clairs : alerte, QR) */
+  --color-iua-fonce: #1a5bc0;
+  --color-fond: #eef3fa;
   --color-surface: #ffffff;
-  --color-encre: #0b1d33;
-  --color-encre-2: #3d4f66;
-  --color-trait: #c9d2dc;
-  --color-car: #ffc20e;
-  --color-car-fonce: #b98900;
+  --color-encre: #0d2a47;
+  --color-encre-2: #4a5f78;
+  --color-trait: #cbd8ea;
+  --color-car: #d6e5fb;
+  --color-car-fonce: #014F8C;
 
   --color-ok: #0d7a3a;
   --color-ok-clair: #d9f0e1;
@@ -21,6 +25,51 @@
   --color-danger: #c4262e;
   --color-danger-clair: #fbe1e1;
 }
+
+/* Mode sombre : automatique (réglage du système) ou forcé via data-theme */
+:root[data-theme='sombre'] {
+    color-scheme: dark;
+    --color-iua: #2170E4;
+    --color-iua-fonce: #4b8cf0;
+    --color-fond: #0b1624;
+    --color-surface: #132338;
+    --color-encre: #e8f0fb;
+    --color-encre-2: #a9bdd6;
+    --color-trait: #29405c;
+    --color-car: #153a6b;
+    --color-car-fonce: #8db8f5;
+    --color-profond: #014F8C;
+    --color-ok: #25a35e;
+    --color-ok-clair: #12382a;
+    --color-alerte: #ffb020;
+    --color-alerte-texte: #ffd085;
+    --color-alerte-clair: #3a2d12;
+    --color-danger: #e0454d;
+    --color-danger-clair: #3d1b20;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) {
+      color-scheme: dark;
+    --color-iua: #2170E4;
+    --color-iua-fonce: #4b8cf0;
+    --color-fond: #0b1624;
+    --color-surface: #132338;
+    --color-encre: #e8f0fb;
+    --color-encre-2: #a9bdd6;
+    --color-trait: #29405c;
+    --color-car: #153a6b;
+    --color-car-fonce: #8db8f5;
+    --color-profond: #014F8C;
+    --color-ok: #25a35e;
+    --color-ok-clair: #12382a;
+    --color-alerte: #ffb020;
+    --color-alerte-texte: #ffd085;
+    --color-alerte-clair: #3a2d12;
+    --color-danger: #e0454d;
+    --color-danger-clair: #3d1b20;
+  }
+}
+:root[data-theme='clair'] { color-scheme: light; }
 
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -35,12 +84,12 @@ body {
 button, [role="button"], a { touch-action: manipulation; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
-:focus-visible { outline: 3px solid var(--color-encre); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 3px solid var(--color-iua); outline-offset: 2px; border-radius: 6px; }
 .nombres { font-variant-numeric: tabular-nums; }
 
-/* Bande de livrée de car : damier jaune / bleu nuit */
+/* Bande de livrée de car : damier bleu IUA / bleu profond */
 .livree {
-  background-image: repeating-linear-gradient(135deg, var(--color-car) 0 14px, var(--color-encre) 14px 28px);
+  background-image: repeating-linear-gradient(135deg, var(--color-iua) 0 14px, var(--color-profond) 14px 28px);
 }
 
 /* Entrée unique, courte : le résultat d'un scan apparaît */
@@ -61,5 +110,5 @@ button:disabled { cursor: not-allowed; }
   padding: .25rem .65rem; border-radius: 999px; color: #fff; font-weight: 700; font-size: 13px;
   border: 2px solid #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .35);
 }
-.cc-marq-in.sombre { color: #0b1d33; }
+.cc-marq-in.sombre { color: var(--color-nuit); }
 .cc-marq-in.moi::before { content: ""; width: .6rem; height: .6rem; border-radius: 999px; background: currentColor; }

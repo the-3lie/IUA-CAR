@@ -145,6 +145,64 @@ const MIGRATIONS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_signalements_cree ON signalements(cree_le DESC)`,
 ];
 
+/** Lignes : plusieurs cars peuvent desservir la même ligne. */
+const MIGRATIONS_LIGNES: string[] = [
+  `CREATE TABLE IF NOT EXISTS lignes (id SERIAL PRIMARY KEY, nom TEXT NOT NULL UNIQUE)`,
+  `ALTER TABLE cars ADD COLUMN IF NOT EXISTS ligne_id INTEGER REFERENCES lignes(id) ON DELETE SET NULL`,
+  `CREATE INDEX IF NOT EXISTS idx_cars_ligne ON cars(ligne_id)`,
+];
+
+/** Tarifs par car (montant annuel + montant exigé à chaque trimestre) et arrêts desservis par plusieurs cars. */
+const MIGRATIONS_TARIFS: string[] = [
+  `ALTER TABLE cars ADD COLUMN IF NOT EXISTS montant_annuel DOUBLE PRECISION`,
+  `ALTER TABLE cars ADD COLUMN IF NOT EXISTS req_t1 DOUBLE PRECISION`,
+  `ALTER TABLE cars ADD COLUMN IF NOT EXISTS req_t2 DOUBLE PRECISION`,
+  `ALTER TABLE cars ADD COLUMN IF NOT EXISTS req_t3 DOUBLE PRECISION`,
+  `ALTER TABLE etudiants ADD COLUMN IF NOT EXISTS req_t1 DOUBLE PRECISION`,
+  `ALTER TABLE etudiants ADD COLUMN IF NOT EXISTS req_t2 DOUBLE PRECISION`,
+  `ALTER TABLE etudiants ADD COLUMN IF NOT EXISTS req_t3 DOUBLE PRECISION`,
+  `CREATE TABLE IF NOT EXISTS car_lignes (
+    car_id INTEGER NOT NULL REFERENCES cars(id) ON DELETE CASCADE,
+    ligne_id INTEGER NOT NULL REFERENCES lignes(id) ON DELETE CASCADE,
+    PRIMARY KEY (car_id, ligne_id)
+  )`,
+  `INSERT INTO car_lignes (car_id, ligne_id) SELECT id, ligne_id FROM cars WHERE ligne_id IS NOT NULL ON CONFLICT DO NOTHING`,
+  // Dernier élément : témoin de cette migration.
+  `CREATE INDEX IF NOT EXISTS idx_car_lignes_ligne ON car_lignes(ligne_id)`,
+];
+
+/**
+ * Arrêts = points de ramassage d'une ligne (ex. ligne « Yopougon – 2ᵉ pont » → arrêts « Carrefour », « Pharmacie »…).
+ * Un car qui dessert une ligne dessert tous ses arrêts. `arrivees_arrets` : un car est arrivé à un arrêt (message aux étudiants).
+ */
+const MIGRATIONS_ARRETS: string[] = [
+  // nettoyage d'une version intermédiaire où les lignes portaient elles-mêmes les coordonnées
+  `DROP TABLE IF EXISTS arrivees`,
+  `ALTER TABLE lignes DROP COLUMN IF EXISTS par_defaut`,
+  `ALTER TABLE lignes DROP COLUMN IF EXISTS lat`,
+  `ALTER TABLE lignes DROP COLUMN IF EXISTS lng`,
+  `ALTER TABLE lignes DROP COLUMN IF EXISTS rayon_m`,
+  `CREATE TABLE IF NOT EXISTS arrets (
+    id SERIAL PRIMARY KEY,
+    ligne_id INTEGER NOT NULL REFERENCES lignes(id) ON DELETE CASCADE,
+    nom TEXT NOT NULL,
+    lat DOUBLE PRECISION,
+    lng DOUBLE PRECISION,
+    rayon_m INTEGER NOT NULL DEFAULT 100,
+    ordre INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (ligne_id, nom)
+  )`,
+  `CREATE TABLE IF NOT EXISTS arrivees_arrets (
+    id BIGSERIAL PRIMARY KEY,
+    car_id INTEGER NOT NULL REFERENCES cars(id) ON DELETE CASCADE,
+    arret_id INTEGER NOT NULL REFERENCES arrets(id) ON DELETE CASCADE,
+    mode TEXT NOT NULL DEFAULT 'auto',
+    cree_le TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  // Dernier élément : témoin de cette migration.
+  `CREATE INDEX IF NOT EXISTS idx_arrivees_arrets ON arrivees_arrets(arret_id, cree_le DESC)`,
+];
+
 async function brut<T = Row>(text: string, params: unknown[] = []): Promise<T[]> {
   return avecReessai(() => getClient().query(text, params as any[]) as unknown as Promise<T[]>);
 }
@@ -158,6 +216,18 @@ async function initialiser(): Promise<void> {
   const migre = await brut(`SELECT to_regclass('public.idx_signalements_cree') AS t`);
   if (!migre[0]?.t) {
     for (const stmt of MIGRATIONS) await brut(stmt);
+  }
+  const migreLignes = await brut(`SELECT to_regclass('public.idx_cars_ligne') AS t`);
+  if (!migreLignes[0]?.t) {
+    for (const stmt of MIGRATIONS_LIGNES) await brut(stmt);
+  }
+  const migreTarifs = await brut(`SELECT to_regclass('public.idx_car_lignes_ligne') AS t`);
+  if (!migreTarifs[0]?.t) {
+    for (const stmt of MIGRATIONS_TARIFS) await brut(stmt);
+  }
+  const migreArrets = await brut(`SELECT to_regclass('public.idx_arrivees_arrets') AS t`);
+  if (!migreArrets[0]?.t) {
+    for (const stmt of MIGRATIONS_ARRETS) await brut(stmt);
   }
   await creerAdmin();
 }

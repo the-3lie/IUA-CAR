@@ -65,7 +65,7 @@ export default function Rapports() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="nombres text-encre-2">{data ? `${data.total} ligne${data.total > 1 ? 's' : ''}${data.tronque ? ` (${data.lignes.length} affichées, exportez pour tout avoir)` : ''}` : ''}</p>
-        <a href={`/api/admin/rapports?${p}&format=xlsx`} className="inline-flex min-h-12 items-center rounded-xl bg-car px-5 font-semibold hover:bg-[#ffcd3a]">Exporter en Excel</a>
+        <a href={`/api/admin/rapports?${p}&format=xlsx`} className="inline-flex min-h-12 items-center rounded-xl bg-car px-5 font-semibold hover:bg-car/80">Exporter en Excel</a>
       </div>
 
       {erreur && <Message>{erreur}</Message>}

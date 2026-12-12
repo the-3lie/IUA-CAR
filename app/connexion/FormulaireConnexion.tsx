@@ -1,12 +1,38 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Btn, Champ, Message, cx } from '@/components/ui';
+import { Btn, Champ, Message } from '@/components/ui';
 import { Marque } from '@/components/Marque';
+import BoutonTheme from '@/components/BoutonTheme';
 import { api, ErreurApi } from '@/lib/client';
 
-export default function FormulaireConnexion() {
-  const [espace, setEspace] = useState<'etudiant' | 'personnel'>('etudiant');
+export type Espace = 'etudiant' | 'admin' | 'controleur' | 'chauffeur';
+
+const TEXTES: Record<Espace, { titre: string; accroche: string; detail: string }> = {
+  etudiant: {
+    titre: 'Connexion',
+    accroche: 'Montez dans le car avec votre QR, rien d’autre.',
+    detail: 'Le contrôleur scanne, le résultat s’affiche en une seconde : en règle, à vérifier ou non inscrit.',
+  },
+  admin: {
+    titre: 'Espace administration',
+    accroche: 'Pilotez les paiements, les lignes et les cars.',
+    detail: 'Import des étudiants, suivi des cars en direct, rapports et comptes du personnel.',
+  },
+  controleur: {
+    titre: 'Espace contrôleur',
+    accroche: 'Scannez, vérifiez, c’est tout.',
+    detail: 'Contrôle des cartes et des QR codes, même sans réseau.',
+  },
+  chauffeur: {
+    titre: 'Espace chauffeur',
+    accroche: 'Partagez la position du car, scannez les étudiants.',
+    detail: 'Signalez un retard ou un incident en un geste.',
+  },
+};
+
+export default function FormulaireConnexion({ espace = 'etudiant' }: { espace?: Espace }) {
+  const t = TEXTES[espace];
   const [identifiant, setIdentifiant] = useState('');
   const [mdp, setMdp] = useState('');
   const [voir, setVoir] = useState(false);
@@ -30,45 +56,38 @@ export default function FormulaireConnexion() {
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden flex-col justify-between bg-encre p-12 text-white lg:flex">
-        <Marque clair />
-        <div className="max-w-md">
-          <p className="font-display text-5xl font-extrabold leading-[1.05]">
-            Montez dans le car avec votre QR, rien d’autre.
-          </p>
-          <p className="mt-5 text-lg text-white/75">
-            Le contrôleur scanne, le résultat s’affiche en une seconde : en règle, à vérifier ou non inscrit.
-          </p>
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-profond p-12 text-white lg:flex">
+        {/* Illustration en arrière-plan : le car quitte l'IUA pour la route */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/fond-connexion.jpg" alt="Un car quitte l’Institut Universitaire d’Abidjan pour la route" className="absolute inset-0 size-full object-cover object-top" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-profond via-profond/80 to-transparent" />
+        <div aria-hidden className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-profond/70 to-transparent" />
+        <div className="relative z-10 flex items-center justify-between">
+          <Marque clair />
+          <BoutonTheme sur="bleu" />
         </div>
-        <div className="livree h-3 w-full rounded-full" />
+        <div className="relative z-10 space-y-8">
+          <div className="max-w-md">
+            <p className="font-display text-4xl font-extrabold leading-[1.05] xl:text-5xl">{t.accroche}</p>
+            <p className="mt-4 text-lg text-white/80">{t.detail}</p>
+          </div>
+          <div className="livree h-3 w-full rounded-full" />
+        </div>
       </aside>
 
       <section className="flex flex-col">
-        <div className="bg-encre px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] lg:hidden">
+        <div className="flex items-center justify-between bg-profond px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] lg:hidden">
           <Marque clair />
+          <BoutonTheme sur="bleu" />
         </div>
         <div className="livree h-2 lg:hidden" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/illustration-depart.png" alt="Un car quitte l’Institut Universitaire d’Abidjan pour la route" className="mx-5 mt-5 rounded-2xl shadow-md lg:hidden" />
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-8">
-          <h1 className="font-display text-3xl font-extrabold">Connexion</h1>
+          <h1 className="font-display text-3xl font-extrabold">{t.titre}</h1>
 
-          <div role="tablist" aria-label="Type de compte" className="mt-6 grid grid-cols-2 rounded-xl bg-trait/60 p-1">
-            {(['etudiant', 'personnel'] as const).map((v) => (
-              <button
-                key={v}
-                role="tab"
-                aria-selected={espace === v}
-                onClick={() => { setEspace(v); setErreur(null); setIdentifiant(''); setMdp(''); }}
-                className={cx(
-                  'min-h-11 rounded-lg text-base font-semibold transition-colors',
-                  espace === v ? 'bg-surface shadow-sm' : 'text-encre-2',
-                )}
-              >
-                {v === 'etudiant' ? 'Étudiant' : 'Contrôleur / Admin'}
-              </button>
-            ))}
-          </div>
 
-          <form onSubmit={soumettre} className="mt-6 space-y-4">
+          <form onSubmit={soumettre} className="mt-8 space-y-4">
             <Champ
               label={espace === 'etudiant' ? 'Matricule' : 'Identifiant'}
               value={identifiant}
@@ -118,7 +137,9 @@ export default function FormulaireConnexion() {
               <p className="mt-2 text-sm text-encre-2">Mot de passe oublié : demandez sa réinitialisation à l’administration.</p>
             </div>
           ) : (
-            <p className="mt-8 text-sm text-encre-2">Les comptes contrôleur sont créés par l’administration.</p>
+            <p className="mt-8 text-sm text-encre-2">
+              {espace === 'admin' ? 'Accès réservé à l’administration.' : 'Votre compte est créé par l’administration. Mot de passe oublié : demandez sa réinitialisation.'}
+            </p>
           )}
         </div>
       </section>

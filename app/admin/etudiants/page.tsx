@@ -38,7 +38,7 @@ export default function Etudiants() {
       <Carte className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div>
           <label htmlFor="rech" className="mb-1.5 block text-sm font-semibold">Matricule ou nom</label>
-          <input id="rech" value={q} onChange={(e) => setQ(e.target.value)} className="min-h-12 w-full rounded-xl border-2 border-trait bg-surface px-3.5 focus:border-encre focus:outline-none" />
+          <input id="rech" value={q} onChange={(e) => setQ(e.target.value)} className="min-h-12 w-full rounded-xl border-2 border-trait bg-surface px-3.5 focus:border-iua focus:outline-none" />
         </div>
         <Selection label="Car" value={car} onChange={filtre(setCar)}>
           <option value="">Tous les cars</option>

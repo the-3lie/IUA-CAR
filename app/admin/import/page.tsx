@@ -5,6 +5,7 @@ import { api, ErreurApi } from '@/lib/client';
 import { lireFichiers, type ResumeFeuille } from '@/lib/importer';
 import type { LigneBrute } from '@/lib/import';
 import { fcfa } from '@/lib/shared';
+import { useApi } from '@/lib/useApi';
 
 type Rapport = {
   applique: boolean;
@@ -28,6 +29,8 @@ export default function ImportExcel() {
   const [rapport, setRapport] = useState<Rapport | null>(null);
   const [etat, setEtat] = useState<'repos' | 'lecture' | 'validation'>('repos');
   const [erreur, setErreur] = useState<string | null>(null);
+  const { data: dataCars } = useApi<{ cars: { id: number; nom: string }[] }>('/api/admin/cars');
+  const [car, setCar] = useState('');
 
   async function choisir(fichiers: FileList | null) {
     if (!fichiers?.length) return;
@@ -37,7 +40,7 @@ export default function ImportExcel() {
       const r = await lireFichiers(liste);
       setLignes(r.lignes); setFeuilles(r.feuilles); setNoms(liste.map((f) => f.name).join(', '));
       if (r.lignes.length === 0) throw new Error('Aucune ligne exploitable. Vérifiez que la première ligne contient les en-têtes (Matricule, Nom et Prénoms, Montant, TOTPAYE, SOLDE, CAR).');
-      setRapport(await api<Rapport>('/api/admin/import', { corps: { mode: 'apercu', lignes: r.lignes, fichier: liste.map((f) => f.name).join(', ') } }));
+      setRapport(await api<Rapport>('/api/admin/import', { corps: { mode: 'apercu', lignes: r.lignes, car: car || null, fichier: liste.map((f) => f.name).join(', ') } }));
     } catch (e) {
       setErreur((e as Error).message);
     }
@@ -48,10 +51,19 @@ export default function ImportExcel() {
   async function valider() {
     setEtat('validation'); setErreur(null);
     try {
-      setRapport(await api<Rapport>('/api/admin/import', { corps: { mode: 'valider', lignes, fichier: noms } }));
+      setRapport(await api<Rapport>('/api/admin/import', { corps: { mode: 'valider', lignes, car: car || null, fichier: noms } }));
       setLignes([]);
     } catch (e) { setErreur((e as ErreurApi).message); }
     setEtat('repos');
+  }
+
+  /** Changer de car après la lecture du fichier : on refait l'aperçu avec ce car. */
+  async function changerCar(v: string) {
+    setCar(v);
+    if (!lignes.length || rapport?.applique) return;
+    setErreur(null);
+    try { setRapport(await api<Rapport>('/api/admin/import', { corps: { mode: 'apercu', lignes, car: v || null, fichier: noms } })); }
+    catch (e) { setErreur((e as ErreurApi).message); }
   }
 
   const r = rapport?.resume;
@@ -67,11 +79,25 @@ export default function ImportExcel() {
       </div>
 
       {!rapport?.applique && (
-        <label className="flex cursor-pointer flex-col items-start gap-3 rounded-2xl border-2 border-dashed border-encre/40 bg-surface p-6 hover:border-encre">
+        <Carte className="space-y-2 p-5">
+          <label htmlFor="car-liste" className="block font-display text-lg font-extrabold">Cette liste est pour quel car ?</label>
+          <select id="car-liste" value={car} onChange={(e) => changerCar(e.target.value)}
+            className="min-h-12 w-full max-w-sm rounded-xl border-2 border-trait bg-surface px-3 text-base focus:border-iua focus:outline-none">
+            <option value="">— Selon le fichier (colonne CAR ou nom de la feuille) —</option>
+            {dataCars?.cars.map((c) => <option key={c.id} value={c.nom}>{c.nom}</option>)}
+          </select>
+          <p className="text-sm text-encre-2">
+            Tous les étudiants du fichier sont rattachés à ce car et contrôlés avec son tarif (page « Tarifs des cars »). Les montants payés viennent du fichier.
+          </p>
+        </Carte>
+      )}
+
+      {!rapport?.applique && (
+        <label className="flex cursor-pointer flex-col items-start gap-3 rounded-2xl border-2 border-dashed border-iua/40 bg-surface p-6 hover:border-iua">
           <span className="text-lg font-bold">{etat === 'lecture' ? 'Lecture du fichier…' : 'Choisir un ou plusieurs fichiers (.xlsx, .csv)'}</span>
           <span className="text-encre-2">{noms ? `Fichier actuel : ${noms}` : 'Aucun aperçu tant que vous n’avez pas validé : rien n’est enregistré.'}</span>
           <input ref={entree} type="file" multiple accept=".xlsx,.xls,.csv" className="sr-only" onChange={(e) => choisir(e.target.files)} disabled={etat !== 'repos'} />
-          <span className="inline-flex min-h-12 items-center rounded-xl bg-encre px-5 font-semibold text-white">Parcourir</span>
+          <span className="inline-flex min-h-12 items-center rounded-xl bg-iua px-5 font-semibold text-white">Parcourir</span>
         </label>
       )}
 

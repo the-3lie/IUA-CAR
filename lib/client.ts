@@ -31,11 +31,20 @@ export async function api<T = any>(url: string, opts: { method?: string; corps?:
   if (!res.ok) {
     if (res.status === 401 && data?.code === 'session' && typeof window !== 'undefined') {
       if (!navigator.onLine) throw new ErreurApi('Hors-ligne.', 0, 'reseau');
-      window.location.href = '/connexion';
+      window.location.href = pageConnexion();
     }
     throw new ErreurApi(data?.erreur ?? 'Une erreur est survenue.', res.status, data?.code);
   }
   return data as T;
+}
+
+/** Page de connexion de l'espace où se trouve l'utilisateur (chaque espace a la sienne). */
+export function pageConnexion(): string {
+  const p = typeof window !== 'undefined' ? window.location.pathname : '';
+  if (p.startsWith('/admin')) return '/connexion/admin';
+  if (p.startsWith('/controleur')) return '/connexion/controleur';
+  if (p.startsWith('/chauffeur')) return '/connexion/chauffeur';
+  return '/connexion';
 }
 
 /** Déconnexion : efface le cookie ET toutes les données stockées sur l'appareil. */
@@ -46,7 +55,7 @@ export async function deconnecter() {
     indexedDB.deleteDatabase('controle-car');
     if ('caches' in window) (await caches.keys()).forEach((k) => caches.delete(k));
   } catch { /* ignore */ }
-  window.location.href = '/connexion';
+  window.location.href = pageConnexion();
 }
 
 /** Réduit une photo (≈ 320 px de côté max) et la renvoie en data URL JPEG légère (environ 15 à 30 Ko). */

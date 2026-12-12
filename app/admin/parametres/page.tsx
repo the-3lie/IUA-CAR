@@ -49,7 +49,7 @@ export default function Parametres() {
 
   const Choix = ({ v, courant, set, titre, texte }: { v: string; courant: string; set: (v: any) => void; titre: string; texte: string }) => (
     <button type="button" onClick={() => set(v)} aria-pressed={courant === v}
-      className={cx('rounded-xl border-2 p-4 text-left', courant === v ? 'border-encre bg-car/25' : 'border-trait bg-surface')}>
+      className={cx('rounded-xl border-2 p-4 text-left', courant === v ? 'border-iua bg-car/25' : 'border-trait bg-surface')}>
       <span className="block font-bold">{titre}</span><span className="text-sm text-encre-2">{texte}</span>
     </button>
   );
@@ -64,8 +64,8 @@ export default function Parametres() {
 
       <Carte className="space-y-5 p-5">
         <div>
-          <h2 className="font-display text-lg font-extrabold">Règle « à jour »</h2>
-          <p className="text-[15px] text-encre-2">Quand un étudiant est-il à jour (vert au scan) ? Sinon il est « pas à jour » (orange s’il a payé une partie, rouge s’il n’a rien payé).</p>
+          <h2 className="font-display text-lg font-extrabold">Règle « à jour » par défaut et dates des trimestres</h2>
+          <p className="text-[15px] text-encre-2">Les montants propres à chaque car se règlent dans « Tarifs des cars » et ont la priorité. Cette règle ne sert que pour un car sans tarif. Les dates ci-dessous définissent les 3 trimestres pour tous les cars. Pas à jour : orange si l’étudiant a payé une partie, rouge s’il n’a rien payé.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Choix v="paliers" courant={mode} set={setMode} titre="Paliers selon la date" texte="Le cumul exigé augmente au fil de l’année." />
@@ -76,14 +76,14 @@ export default function Parametres() {
         {mode === 'paliers' ? (
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-3">
-              <Champ label="Palier 1 (FCFA)" inputMode="numeric" value={p.p1} onChange={(e) => setP({ ...p, p1: e.target.value })} />
-              <Champ label="Palier 2 (FCFA)" inputMode="numeric" value={p.p2} onChange={(e) => setP({ ...p, p2: e.target.value })} />
-              <Champ label="Palier 3 (FCFA)" inputMode="numeric" value={p.p3} onChange={(e) => setP({ ...p, p3: e.target.value })} />
+              <Champ label="Trimestre 1 (FCFA)" inputMode="numeric" value={p.p1} onChange={(e) => setP({ ...p, p1: e.target.value })} />
+              <Champ label="Trimestre 2 (FCFA)" inputMode="numeric" value={p.p2} onChange={(e) => setP({ ...p, p2: e.target.value })} />
+              <Champ label="Trimestre 3 (FCFA)" inputMode="numeric" value={p.p3} onChange={(e) => setP({ ...p, p3: e.target.value })} />
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Champ label="Palier 2 à partir du" placeholder="JJ/MM" value={p.b1} onChange={(e) => setP({ ...p, b1: e.target.value })} />
-              <Champ label="Palier 3 à partir du" placeholder="JJ/MM" value={p.b2} onChange={(e) => setP({ ...p, b2: e.target.value })} />
-              <Champ label="Retour au palier 1 le" placeholder="JJ/MM" value={p.r} onChange={(e) => setP({ ...p, r: e.target.value })} aide="Nouvelle année scolaire." />
+              <Champ label="Trimestre 2 à partir du" placeholder="JJ/MM" value={p.b1} onChange={(e) => setP({ ...p, b1: e.target.value })} />
+              <Champ label="Trimestre 3 à partir du" placeholder="JJ/MM" value={p.b2} onChange={(e) => setP({ ...p, b2: e.target.value })} />
+              <Champ label="Trimestre 1 (nouvelle année) à partir du" placeholder="JJ/MM" value={p.r} onChange={(e) => setP({ ...p, r: e.target.value })} aide="Nouvelle année scolaire." />
             </div>
             {datesOk && (
               <div className="rounded-xl border border-trait bg-fond p-4 text-[15px]">

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScanSortie } from '@/lib/scan';
 import { Btn, Carte, Message, Spinner, Vide, cx } from '@/components/ui';
 import { Marque } from '@/components/Marque';
+import BoutonTheme from '@/components/BoutonTheme';
 import Lecteur from '@/components/controleur/Lecteur';
 import Recherche from '@/components/controleur/Recherche';
 import ResultatPlein, { type Affiche } from '@/components/controleur/ResultatPlein';
@@ -16,7 +17,7 @@ import {
   type Regle, type Resultat, type TypePassage,
 } from '@/lib/shared';
 
-type Liste = { cars: { id: number; nom: string }[]; regle: Regle; nb: number; le: string };
+type Liste = { cars: { id: number; nom: string; lignes?: number[]; ligne_id?: number | null }[]; regle: Regle; nb: number; le: string };
 type LigneJour = {
   cle: string; id?: number; client_uid: string; horodatage: string; type: TypePassage; resultat: Resultat;
   nom: string; matricule?: string | null; detail?: string | null; doublon: boolean; enAttente: boolean;
@@ -48,6 +49,15 @@ export default function Controleur() {
   const serveurJour = useRef<any[]>([]);
   const enSynchro = useRef(false);
 
+  const memeLigne = useCallback((carEtu: number | null, carScan: number) => {
+    if (carEtu === carScan) return true;
+    // Arrêts desservis (ancien format de liste en cache : une seule ligne_id).
+    const a = (id: number | null) => {
+      const c = liste?.cars.find((x) => x.id === id);
+      return c?.lignes ?? (c?.ligne_id != null ? [c.ligne_id] : []);
+    };
+    return carEtu != null && a(carEtu).some((x) => a(carScan).includes(x));
+  }, [liste]);
   const nomCar = useCallback((id: number | null) => liste?.cars.find((c) => c.id === id)?.nom ?? '—', [liste]);
 
   /* ---------- liste hors-ligne ---------- */
@@ -180,17 +190,17 @@ export default function Controleur() {
       else if (q.type === 'jeton') {
         etu = await etudiantParJeton(q.jeton);
         if (!etu) { resultat = 'invalide'; detail = 'QR inconnu ou périmé'; }
-        else ({ resultat, detail } = evaluer(etu, base.car_id, liste.regle, nomCar));
+        else ({ resultat, detail } = evaluer(etu, base.car_id, liste.regle, nomCar, new Date(), memeLigne));
       } else {
         // Matricule lu dans le QR, comparé à la liste des étudiants.
         etu = await etudiantParCandidats(q.candidats);
         if (!etu) { matLu = q.matricule; resultat = 'non_inscrit'; detail = `Matricule ${q.matricule} absent de la base`; }
-        else ({ resultat, detail } = evaluer(etu, base.car_id, liste.regle, nomCar));
+        else ({ resultat, detail } = evaluer(etu, base.car_id, liste.regle, nomCar, new Date(), memeLigne));
       }
     } else {
       etu = await etudiantParId(base.etudiant_id!);
       if (!etu) { resultat = 'invalide'; detail = 'Étudiant introuvable'; }
-      else ({ resultat, detail } = evaluer(etu, base.car_id, liste.regle, nomCar));
+      else ({ resultat, detail } = evaluer(etu, base.car_id, liste.regle, nomCar, new Date(), memeLigne));
     }
     let doublon = false;
     if (etu) {
@@ -270,6 +280,7 @@ export default function Controleur() {
         <header className="flex items-center justify-between px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
           <Marque />
           <a href="/controleur/suivi" className="ml-auto mr-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold underline underline-offset-4">Suivi des cars</a>
+          <BoutonTheme />
           <button onClick={deconnecter} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-encre-2 underline underline-offset-4">Déconnexion</button>
         </header>
         <div className="space-y-6 px-5">
@@ -314,7 +325,7 @@ export default function Controleur() {
                     aria-pressed={carId === c.id}
                     className={cx(
                       'min-h-16 rounded-xl border-2 px-2 text-lg font-extrabold',
-                      carId === c.id ? 'border-encre bg-car' : 'border-trait bg-surface',
+                      carId === c.id ? 'border-iua bg-car' : 'border-trait bg-surface',
                     )}
                   >
                     {c.nom}
@@ -332,7 +343,7 @@ export default function Controleur() {
                   key={t}
                   onClick={() => setType(t)}
                   aria-pressed={type === t}
-                  className={cx('min-h-16 rounded-xl border-2 text-xl font-extrabold', type === t ? 'border-encre bg-encre text-white' : 'border-trait bg-surface')}
+                  className={cx('min-h-16 rounded-xl border-2 text-xl font-extrabold', type === t ? 'border-iua bg-iua text-white' : 'border-trait bg-surface')}
                 >
                   {TYPE_LABEL[t]}
                 </button>
@@ -350,7 +361,7 @@ export default function Controleur() {
 
   return (
     <main className="mx-auto max-w-md pb-10">
-      <div className="sticky top-0 z-30 bg-encre px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
+      <div className="sticky top-0 z-30 bg-profond px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="font-display text-2xl font-extrabold">{carNom}</span>
@@ -359,7 +370,7 @@ export default function Controleur() {
           <button onClick={() => setEcran('prepa')} className="min-h-11 rounded-lg px-2 font-semibold underline underline-offset-4">Changer</button>
         </div>
         {(!enLigne || attente > 0) && (
-          <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-alerte px-3 py-2 text-sm font-bold text-encre">
+          <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-alerte px-3 py-2 text-sm font-bold text-nuit">
             <span>{!enLigne ? 'Hors-ligne' : 'En ligne'}{attente > 0 ? ` · ${attente} en attente` : ''}</span>
             {attente > 0 && enLigne && (
               <button onClick={() => synchroniser(true)} className="flex items-center gap-1.5 underline">{synchro && <Spinner className="size-4" />} Synchroniser</button>

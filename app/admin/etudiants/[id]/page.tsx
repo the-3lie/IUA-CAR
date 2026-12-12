@@ -67,7 +67,7 @@ export default function FicheEtudiant() {
                 <img src={f.photo} alt={`Photo de ${f.nom}`} className="size-24 rounded-xl border border-trait object-cover" />
               ) : <div className="grid size-24 place-items-center rounded-xl border border-dashed border-trait bg-fond text-xs text-encre-2">Aucune photo</div>}
               <div className="flex flex-wrap gap-2">
-                <label className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-encre bg-surface px-4 font-semibold hover:bg-fond">
+                <label className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-iua bg-surface px-4 font-semibold hover:bg-fond">
                   {f.photo ? 'Remplacer la photo' : 'Ajouter une photo'}
                   <input type="file" accept="image/*" className="sr-only" disabled={occupe} onChange={(e) => {
                     const fichier = e.target.files?.[0];
@@ -149,7 +149,7 @@ function Action({ id, actif, set, libelle, question, onConfirm, occupe, danger }
 }) {
   if (actif !== id) return <Btn variante="contour" onClick={() => set(id)} disabled={occupe}>{libelle}</Btn>;
   return (
-    <div className="rounded-xl border-2 border-encre p-3">
+    <div className="rounded-xl border-2 border-iua p-3">
       <p className="text-[15px] font-medium">{question}</p>
       <div className="mt-2 flex gap-2">
         <Btn variante={danger ? 'danger' : 'primaire'} onClick={onConfirm} chargement={occupe}>Confirmer</Btn>

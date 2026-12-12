@@ -37,7 +37,7 @@ export default function Recherche({
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Recherche manuelle" className="fixed inset-0 z-40 flex flex-col bg-fond">
-      <div className="flex items-center justify-between bg-encre px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
+      <div className="flex items-center justify-between bg-profond px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
         <h2 className="font-display text-xl font-extrabold">{mode === 'recherche' ? 'Recherche manuelle' : 'Personne non inscrite'}</h2>
         <button onClick={onFermer} className="min-h-11 rounded-lg px-3 font-semibold underline underline-offset-4">Fermer</button>
       </div>
@@ -49,7 +49,7 @@ export default function Recherche({
               {attente && <p className="flex items-center gap-2 text-encre-2"><Spinner /> Recherche…</p>}
               {!attente && q.trim().length >= 2 && liste.length === 0 && <Message type="info">Aucun étudiant trouvé. Si la personne monte sans être sur la liste, enregistrez-la comme non inscrite.</Message>}
               {liste.map((e) => (
-                <button key={e.id} onClick={() => onChoisir(e.id)} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-xl border-2 border-trait bg-surface px-4 py-2 text-left active:border-encre">
+                <button key={e.id} onClick={() => onChoisir(e.id)} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-xl border-2 border-trait bg-surface px-4 py-2 text-left active:border-iua">
                   <span className="min-w-0">
                     <span className="block truncate font-bold">{e.nom}</span>
                     <span className="nombres text-sm text-encre-2">{e.matricule}</span>

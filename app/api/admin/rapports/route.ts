@@ -45,7 +45,7 @@ export const GET = route(['admin'], async ({ req }) => {
     const cond = w.join(' AND ');
     total = (await query<{ n: number }>(`SELECT COUNT(*)::int AS n FROM etudiants e WHERE ${cond}`, p))[0].n;
     const rows = await query<any>(
-      `SELECT e.matricule, e.nom, c.nom AS car, e.montant_du, e.total_paye, e.solde, e.code_activation
+      `SELECT e.matricule, e.nom, c.nom AS car, e.montant_du, e.total_paye, e.solde, e.req_t1, e.req_t2, e.req_t3, e.code_activation
          FROM etudiants e LEFT JOIN cars c ON c.id = e.car_id WHERE ${cond} ORDER BY c.nom NULLS LAST, e.nom LIMIT ${limite}`,
       p,
     );

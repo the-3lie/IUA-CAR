@@ -5,7 +5,7 @@ import { STATUT_LABEL, contenuQr, estSolde, montantRequis, prochainPalier, statu
 
 export const GET = route(['etudiant'], async ({ session }) => {
   const [rows, params, hist] = await Promise.all([
-    sql<any>`SELECT e.matricule, e.nom, e.montant_du, e.total_paye, e.solde, e.modalites, e.jeton_qr, c.nom AS car
+    sql<any>`SELECT e.matricule, e.nom, e.montant_du, e.total_paye, e.solde, e.req_t1, e.req_t2, e.req_t3, e.modalites, e.jeton_qr, c.nom AS car
                FROM etudiants e LEFT JOIN cars c ON c.id = e.car_id WHERE e.id = ${session.uid}`,
     getParametres(),
     sql<any>`SELECT p.id, p.horodatage, p.type, p.resultat, c.nom AS car, u.nom AS controleur

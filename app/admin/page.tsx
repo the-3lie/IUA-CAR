@@ -36,7 +36,7 @@ export default function TableauDeBord() {
             {s.semaine.map((j, i) => (
               <div key={j.jour} className="flex flex-1 flex-col items-center gap-1">
                 <span className="nombres text-xs font-semibold text-encre-2">{j.n}</span>
-                <div className={`w-full rounded-t-md ${i === s.semaine.length - 1 ? 'bg-car' : 'bg-encre/80'}`} style={{ height: `${Math.max(4, (j.n / max) * 72)}px` }} />
+                <div className={`w-full rounded-t-md ${i === s.semaine.length - 1 ? 'bg-iua' : 'bg-iua/80'}`} style={{ height: `${Math.max(4, (j.n / max) * 72)}px` }} />
                 <span className="text-xs text-encre-2">{jourCourt(j.jour)}</span>
               </div>
             ))}

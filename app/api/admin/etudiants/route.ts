@@ -32,7 +32,7 @@ export const GET = route(['admin'], async ({ req }) => {
 
   const [{ n }] = await query<{ n: number }>(`SELECT COUNT(*)::int AS n FROM etudiants e ${w}`, p);
   const items = await query<any>(
-    `SELECT e.id, e.matricule, e.nom, e.car_id, c.nom AS car, e.montant_du, e.total_paye, e.solde, e.actif,
+    `SELECT e.id, e.matricule, e.nom, e.car_id, c.nom AS car, e.montant_du, e.total_paye, e.solde, e.req_t1, e.req_t2, e.req_t3, e.actif,
             (e.mot_de_passe_hash IS NOT NULL) AS active
        FROM etudiants e LEFT JOIN cars c ON c.id = e.car_id ${w}
       ORDER BY e.nom LIMIT ${TAILLE} OFFSET ${(page - 1) * TAILLE}`,

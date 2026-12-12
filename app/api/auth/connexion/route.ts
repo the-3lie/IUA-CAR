@@ -10,13 +10,17 @@ import { effacerEchecs, enregistrerEchec, verifierBlocage } from '@/lib/ratelimi
 const schema = z.object({
   identifiant: z.string().trim().min(1, 'Identifiant requis.').max(60),
   mot_de_passe: z.string().min(1, 'Mot de passe requis.').max(100),
-  espace: z.enum(['etudiant', 'personnel']),
+  // « personnel » : ancienne valeur de l'application mobile, traitée comme « chauffeur ».
+  espace: z.enum(['etudiant', 'admin', 'controleur', 'chauffeur', 'personnel']),
 });
 
 let fauxHash: string | null = null;
 
 export const POST = routePublique(async ({ req }) => {
-  const { identifiant, mot_de_passe, espace } = await corps(req, schema);
+  const saisie = await corps(req, schema);
+  const { identifiant, mot_de_passe } = saisie;
+  const mobile = req.headers.get('x-client') === 'mobile';
+  const espace = saisie.espace === 'personnel' ? 'chauffeur' : saisie.espace;
   const cleId = `connexion:${espace}:${identifiant.toLowerCase()}`;
   const cleIp = `ip:${ipClient(req)}`;
   await verifierBlocage(cleId);
@@ -51,9 +55,11 @@ export const POST = routePublique(async ({ req }) => {
   const u = rows[0];
   if (!u) { await comparerFaux(); return echec(); }
   if (!(await bcrypt.compare(mot_de_passe, u.mot_de_passe_hash))) return echec();
+  // Chaque espace n'accepte que son propre type de compte : même message qu'un mauvais mot de passe, pour ne rien révéler.
+  if (u.role !== espace) return echec();
   if (!u.actif) throw new ApiError(403, 'Compte désactivé. Contactez l’administrateur.');
   // Application mobile : réservée aux chauffeurs, elle reçoit un jeton au lieu d'un cookie.
-  if (req.headers.get('x-client') === 'mobile') {
+  if (mobile) {
     if (u.role !== 'chauffeur') throw new ApiError(403, 'Cette application est réservée aux chauffeurs.');
     await effacerEchecs(cleId);
     const token = await signer({ uid: u.id, role: 'chauffeur', nom: u.nom });

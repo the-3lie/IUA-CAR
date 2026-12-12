@@ -7,14 +7,23 @@ import { POSITION_PERIMEE_S, type PositionCar, type Signalement } from '@/lib/su
  * Administrateurs et contrôleurs voient tous les cars ; un étudiant ne voit que le sien.
  */
 export const GET = route(['admin', 'controleur', 'etudiant'], async ({ session }) => {
-  let carId: number | null = null;
+  let carIds: number[] | null = null;
+  let monCar: number | null = null;
+  let ligne: string | null = null;
   if (session.role === 'etudiant') {
     const r = await sql<{ car_id: number | null }>`SELECT car_id FROM etudiants WHERE id = ${session.uid}`;
-    carId = r[0]?.car_id ?? null;
-    if (!carId) return { positions: [], signalements: [], maj: new Date().toISOString(), sans_car: true };
+    monCar = r[0]?.car_id ?? null;
+    if (!monCar) return { positions: [], signalements: [], maj: new Date().toISOString(), sans_car: true };
+    // Tous les cars qui passent à un arrêt de son car (à défaut d'arrêt : son car seulement).
+    const l = await sql<{ id: number }>`
+      SELECT DISTINCT b.car_id AS id FROM car_lignes a JOIN car_lignes b ON b.ligne_id = a.ligne_id WHERE a.car_id = ${monCar}`;
+    carIds = l.length ? [...new Set([monCar, ...l.map((x) => x.id)])] : [monCar];
+    const n = await sql<{ ligne: string | null }>`
+      SELECT string_agg(li.nom, ' · ' ORDER BY li.nom) AS ligne FROM car_lignes cl JOIN lignes li ON li.id = cl.ligne_id WHERE cl.car_id = ${monCar}`;
+    ligne = n[0]?.ligne ?? null;
   }
-  const filtre = carId ? 'AND p.car_id = $2' : '';
-  const filtreS = carId ? 'AND s.car_id = $1' : '';
+  const filtre = carIds ? 'AND p.car_id = ANY($2::int[])' : '';
+  const filtreS = carIds ? 'AND s.car_id = ANY($1::int[])' : '';
   const prive = session.role === 'etudiant'; // un étudiant n'a pas besoin du nom du chauffeur
 
   const positions = await query<PositionCar>(
@@ -25,7 +34,7 @@ export const GET = route(['admin', 'controleur', 'etudiant'], async ({ session }
        LEFT JOIN cars c ON c.id = p.car_id
       WHERE p.maj_le > now() - ($1 || ' seconds')::interval ${filtre}
       ORDER BY c.nom`,
-    carId ? [String(POSITION_PERIMEE_S), carId] : [String(POSITION_PERIMEE_S)],
+    carIds ? [String(POSITION_PERIMEE_S), carIds] : [String(POSITION_PERIMEE_S)],
   );
 
   const signalements = await query<Signalement>(
@@ -36,7 +45,7 @@ export const GET = route(['admin', 'controleur', 'etudiant'], async ({ session }
        LEFT JOIN utilisateurs u ON u.id = s.chauffeur_id
       WHERE (s.statut = 'ouvert' OR s.resolu_le > now() - interval '1 hour') ${filtreS}
       ORDER BY (s.statut = 'ouvert') DESC, s.cree_le DESC LIMIT 60`,
-    carId ? [carId] : [],
+    carIds ? [carIds] : [],
   );
-  return { positions, signalements, maj: new Date().toISOString() };
+  return { positions, signalements, maj: new Date().toISOString(), ligne, mon_car_id: monCar };
 });

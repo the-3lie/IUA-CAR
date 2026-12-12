@@ -3,7 +3,9 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Btn, Carte, Champ, Chargement, Message, PastilleStatut, Vide } from '@/components/ui';
 import { Marque } from '@/components/Marque';
+import BoutonTheme from '@/components/BoutonTheme';
 import SuiviCars from '@/components/SuiviCars';
+import MessagesArrivee from '@/components/MessagesArrivee';
 import { api, deconnecter, ErreurApi } from '@/lib/client';
 import { fcfa, formatDate, formatDateHeure, formatHeure, TYPE_LABEL, type Statut } from '@/lib/shared';
 
@@ -72,8 +74,12 @@ export default function EspaceEtudiant() {
     <main className="mx-auto max-w-md pb-16">
       <header className="flex items-center justify-between px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <Marque />
-        <button onClick={deconnecter} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-encre-2 underline underline-offset-4">Déconnexion</button>
+        <div className="flex items-center gap-1">
+          <BoutonTheme />
+          <button onClick={deconnecter} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-encre-2 underline underline-offset-4">Déconnexion</button>
+        </div>
       </header>
+      <MessagesArrivee />
 
       {horsLigne && (
         <div className="px-5 pb-3"><Message type="attention">Hors-ligne. Données du {formatDateHeure(moi.maj)} — votre QR reste valable.</Message></div>
@@ -81,7 +87,7 @@ export default function EspaceEtudiant() {
 
       {/* Titre de transport */}
       <div className="px-5">
-        <div className="relative rounded-3xl border-2 border-encre bg-surface shadow-[5px_5px_0_0_var(--color-encre)]">
+        <div className="relative rounded-3xl border-2 border-iua bg-surface shadow-[5px_5px_0_0_var(--color-iua)]">
           <div className="livree h-2.5 rounded-t-[20px]" />
           <div className="flex items-start justify-between gap-3 px-5 pt-4">
             <div>
@@ -96,8 +102,8 @@ export default function EspaceEtudiant() {
           </div>
 
           <div className="relative">
-            <span className="absolute -left-[13px] -top-3 size-6 rounded-full border-2 border-encre bg-fond [clip-path:inset(0_0_0_50%)]" />
-            <span className="absolute -right-[13px] -top-3 size-6 rounded-full border-2 border-encre bg-fond [clip-path:inset(0_50%_0_0)]" />
+            <span className="absolute -left-[13px] -top-3 size-6 rounded-full border-2 border-iua bg-fond [clip-path:inset(0_0_0_50%)]" />
+            <span className="absolute -right-[13px] -top-3 size-6 rounded-full border-2 border-iua bg-fond [clip-path:inset(0_50%_0_0)]" />
             <div className="mx-5 border-t-2 border-dashed border-trait" />
           </div>
 
@@ -157,7 +163,7 @@ export default function EspaceEtudiant() {
               <ul className="divide-y divide-trait">
                 {liste.map((p) => (
                   <li key={p.id} className="flex items-center gap-3 px-5 py-3">
-                    <span className={`grid size-10 shrink-0 place-items-center rounded-full ${p.type === 'montee' ? 'bg-car' : 'bg-encre text-white'}`} aria-hidden>
+                    <span className={`grid size-10 shrink-0 place-items-center rounded-full ${p.type === 'montee' ? 'bg-car' : 'bg-iua text-white'}`} aria-hidden>
                       <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                         {p.type === 'montee' ? <path d="M12 19V5M5 12l7-7 7 7" /> : <path d="M12 5v14M5 12l7 7 7-7" />}
                       </svg>
@@ -178,8 +184,8 @@ export default function EspaceEtudiant() {
       <ChangerMotDePasse />
 
       {plein && (
-        <div role="dialog" aria-modal="true" aria-label="QR code" className="apparition fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white p-6">
-          <p className="text-center text-lg font-bold">{moi.nom}<br /><span className="nombres font-medium text-encre-2">{moi.matricule} · {moi.car ?? 'Aucun car'}</span></p>
+        <div role="dialog" aria-modal="true" aria-label="QR code" className="apparition fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white p-6 text-nuit">
+          <p className="text-center text-lg font-bold">{moi.nom}<br /><span className="nombres font-medium text-slate-600">{moi.matricule} · {moi.car ?? 'Aucun car'}</span></p>
           <QRCodeSVG value={moi.qr} size={512} level="M" style={{ width: 'min(88vw, 70vh)', height: 'auto' }} />
           <Btn variante="primaire" grand onClick={() => setPlein(false)}>Fermer</Btn>
         </div>

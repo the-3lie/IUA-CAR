@@ -1,5 +1,5 @@
 import { sql } from './db';
-import { PALIERS_PAR_DEFAUT, palierRequis, type Paliers, type Regle } from './shared';
+import { PALIERS_PAR_DEFAUT, palierRequis, trimestre, type Paliers, type Regle } from './shared';
 
 export type Parametres = { regle: Regle; activation: 'nom' | 'code'; qr: 'matricule' | 'jeton' };
 
@@ -50,6 +50,11 @@ const nb = (x: number) => {
 
 /** Montant requis (cumul payé) en SQL, identique à `montantRequis` côté JS. Les valeurs inlinées sont des nombres validés. */
 export function requisSql(r: Regle, a = 'e', date: Date = new Date()): string {
+  // Le tarif du car (colonnes req_tN de l'étudiant) prime ; sinon règle par défaut.
+  return `COALESCE(${a}.req_t${trimestre(r.paliers, date)}, ${requisDefautSql(r, a, date)})`;
+}
+
+function requisDefautSql(r: Regle, a: string, date: Date): string {
   if (r.mode === 'montant') return nb(r.valeur);
   if (r.mode === 'pourcentage') return `(${a}.montant_du * ${nb(r.valeur)} / 100)`;
   const pal = nb(palierRequis(r.paliers, date));

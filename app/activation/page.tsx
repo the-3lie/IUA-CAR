@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Btn, Champ, Message } from '@/components/ui';
 import { Marque } from '@/components/Marque';
+import BoutonTheme from '@/components/BoutonTheme';
 import { api, ErreurApi } from '@/lib/client';
 
 export default function Activation() {
@@ -31,7 +32,7 @@ export default function Activation() {
 
   return (
     <main className="min-h-dvh">
-      <div className="bg-encre px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]"><Marque clair /></div>
+      <div className="flex items-center justify-between bg-profond px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]"><Marque clair /><BoutonTheme sur="bleu" /></div>
       <div className="livree h-2" />
       <div className="mx-auto max-w-md px-5 py-8">
         <h1 className="font-display text-3xl font-extrabold">Activer mon compte</h1>

@@ -28,7 +28,10 @@ export function parseMontant(v: unknown): number | null | 'invalide' {
 
 const texte = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
 
-export async function analyser(lignes: LigneBrute[]) {
+export async function analyser(lignes: LigneBrute[], carForce?: string | null) {
+  // L'administrateur peut dire « cette liste est pour tel car » : le car du fichier est alors ignoré.
+  const forcer = normaliserCar(carForce);
+  if (forcer) lignes = lignes.map((l) => ({ ...l, car: forcer }));
   const erreurs: { feuille: string; ligne: number; message: string }[] = [];
   const avertissements: string[] = [];
   const doublons: { matricule: string; emplacements: string[]; conserve: string }[] = [];
@@ -71,6 +74,14 @@ export async function analyser(lignes: LigneBrute[]) {
   }
 
   const liste = [...valides.values()];
+  // Cars avec un tarif : le montant annuel vient du tarif du car (pas du fichier) ; le solde en découle.
+  const tarifs = new Map(
+    (await sql<{ nom: string; montant_annuel: number }>`SELECT nom, montant_annuel FROM cars WHERE montant_annuel IS NOT NULL`).map((c) => [c.nom, Number(c.montant_annuel)]),
+  );
+  for (const l of liste) {
+    const t = l.car ? tarifs.get(l.car) : undefined;
+    if (t !== undefined) { l.montant_du = t; l.solde = Math.max(0, t - l.total_paye); }
+  }
   const existants = liste.length
     ? await query<any>(
         `SELECT e.matricule, e.nom, c.nom AS car, e.montant_du, e.total_paye, e.solde, e.modalites
@@ -115,6 +126,7 @@ export async function appliquer(liste: LigneValide[]) {
   if (noms.length) await query(`INSERT INTO cars (nom) SELECT unnest($1::text[]) ON CONFLICT (nom) DO NOTHING`, [noms]);
   const cars = await sql<{ id: number; nom: string }>`SELECT id, nom FROM cars`;
   const idCar = new Map(cars.map((c) => [c.nom, c.id]));
+  const matricules = liste.map((l) => l.matricule);
   const col = <T,>(f: (l: LigneValide) => T) => liste.map(f);
   await query(
     `INSERT INTO etudiants (matricule, nom, nom_normalise, car_id, montant_du, total_paye, solde, modalites, jeton_qr, code_activation)
@@ -130,5 +142,15 @@ export async function appliquer(liste: LigneValide[]) {
       col((l) => l.montant_du), col((l) => l.total_paye), col((l) => l.solde), col((l) => l.modalites),
       col(() => genererJeton()), col(() => genererCode()),
     ],
+  );
+  // Applique le tarif de leur car (montant annuel + montants par trimestre) ; un car sans tarif remet la règle par défaut.
+  await query(
+    `UPDATE etudiants e
+        SET req_t1 = c.req_t1, req_t2 = c.req_t2, req_t3 = c.req_t3,
+            montant_du = COALESCE(c.montant_annuel, e.montant_du),
+            solde = CASE WHEN c.montant_annuel IS NULL THEN e.solde ELSE GREATEST(0, c.montant_annuel - e.total_paye) END
+       FROM cars c
+      WHERE c.id = e.car_id AND e.matricule = ANY($1::text[])`,
+    [matricules],
   );
 }

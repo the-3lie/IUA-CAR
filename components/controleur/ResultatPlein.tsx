@@ -16,7 +16,7 @@ export type Affiche = {
 
 const STYLE: Record<Resultat, { fond: string; texte: string; bouton: string }> = {
   en_regle: { fond: 'bg-ok', texte: 'text-white', bouton: 'bg-white text-ok' },
-  a_verifier: { fond: 'bg-alerte', texte: 'text-encre', bouton: 'bg-encre text-white' },
+  a_verifier: { fond: 'bg-alerte', texte: 'text-nuit', bouton: 'bg-iua text-white' },
   non_solde: { fond: 'bg-danger', texte: 'text-white', bouton: 'bg-white text-danger' },
   non_inscrit: { fond: 'bg-danger', texte: 'text-white', bouton: 'bg-white text-danger' },
   invalide: { fond: 'bg-danger', texte: 'text-white', bouton: 'bg-white text-danger' },

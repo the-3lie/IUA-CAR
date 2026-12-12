@@ -5,7 +5,7 @@ import { fcfa, separerNom, titreResultat, STATUT_LABEL } from '@/lib/shared';
 import type { ScanSortie } from '@/lib/scan';
 
 const FOND = {
-  en_regle: 'bg-ok text-white', a_verifier: 'bg-alerte text-encre',
+  en_regle: 'bg-ok text-white', a_verifier: 'bg-alerte text-nuit',
   non_solde: 'bg-danger text-white', non_inscrit: 'bg-danger text-white',
   invalide: 'bg-danger text-white', desactive: 'bg-danger text-white',
 } as const;
@@ -29,7 +29,7 @@ export default function FicheScan({ r, onFermer }: { r: ScanSortie; onFermer: ()
   const { nom, prenoms } = e ? separerNom(e.nom) : { nom: '', prenoms: '' };
 
   return (
-    <div role="status" aria-live="assertive" className="apparition overflow-hidden rounded-2xl border-2 border-encre bg-surface">
+    <div role="status" aria-live="assertive" className="apparition overflow-hidden rounded-2xl border-2 border-iua bg-surface">
       <div className={cx('flex items-center justify-between gap-3 px-4 py-3', FOND[r.resultat])}>
         <p className="font-display text-3xl font-extrabold leading-none">{titreResultat(r.resultat, r.detail)}</p>
         <button onClick={onFermer} aria-label="Fermer la fiche" className="min-h-11 min-w-11 rounded-lg bg-black/20 text-2xl font-bold">×</button>

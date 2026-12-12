@@ -46,7 +46,11 @@ export type Signalement = {
   resolu_le: string | null;
 };
 
-export type ReponseSuivi = { positions: PositionCar[]; signalements: Signalement[]; maj: string };
+export type ReponseSuivi = {
+  positions: PositionCar[]; signalements: Signalement[]; maj: string;
+  /** Espace étudiant : nom de sa ligne et identifiant de son car. */
+  ligne?: string | null; mon_car_id?: number | null;
+};
 
 export function ilYa(secondes: number): string {
   const s = Math.max(0, Math.round(secondes));

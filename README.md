@@ -152,3 +152,57 @@ exemple/etudiants-exemple.xlsx
 - **Suivi en direct** : *Admin › Suivi des cars* (tous les cars), `/controleur/suivi` (contrôleurs), et carte « Où est mon car ? » dans l'espace étudiant (son car uniquement).
 - **Base de données** : les nouvelles tables (`positions`, `signalements`), la colonne `photo` et le rôle `chauffeur` sont ajoutés automatiquement au premier lancement, sans toucher aux données existantes.
 - **Limites du web** : la localisation ne fonctionne que page ouverte et écran allumé (HTTPS obligatoire). Le fond de carte (OpenStreetMap/Leaflet) demande une connexion internet.
+
+---
+
+## Lignes (plusieurs cars qui desservent la même zone)
+
+- *Admin › Lignes et arrêts* : 1) créer les lignes (ex. « Yopougon – 2ᵉ pont »), 2) cocher, pour chaque car, les lignes qu'il dessert (un car peut en desservir plusieurs).
+- **Scan** : un étudiant est accepté dans n'importe quel car qui dessert (au moins) une des lignes de son car. Dans un autre car, la fiche indique « À vérifier » avec le car auquel il est rattaché.
+- **Espace étudiant** : la carte affiche tous les cars de sa ligne qui sont en route (son car en vert, les autres en bleu).
+- Un car sans ligne fonctionne comme avant (étudiant accepté uniquement dans son propre car).
+
+## Tarifs par car et contrôle du paiement
+
+1. *Admin › Tarifs des cars* (une fois, au début) : pour chaque car, le **montant annuel** et le **cumul à avoir payé** à chaque trimestre (T1, T2, T3) pour être « à jour ». On peut ajouter un car avant d'importer sa liste.
+2. *Admin › Import Excel* : choisir « Cette liste est pour quel car ? », puis importer. Les étudiants sont rattachés à ce car et reçoivent son tarif ; le fichier fournit ce qu'ils ont **déjà payé**.
+3. **Scan** : l'étudiant est « à jour » si son total payé atteint le montant exigé pour le trimestre en cours, pour son car. « Soldé » = montant annuel entièrement payé.
+4. Les dates des trimestres se règlent dans *Paramètres* (par défaut : T1 du 1er juillet au 9 décembre, T2 du 10 décembre au 9 mars, T3 du 10 mars au 30 juin). Un car sans tarif utilise la règle par défaut des Paramètres.
+5. Changer le tarif d'un car met à jour tous ses étudiants immédiatement ; les contrôleurs le reçoivent au prochain rafraîchissement de la liste.
+
+## Pages de connexion séparées
+
+Chaque type d'utilisateur a sa propre adresse, sans aucun lien entre elles :
+
+| Espace | Adresse |
+|---|---|
+| Étudiant (adresse à communiquer) | `/connexion` |
+| Administrateur | `/connexion/admin` |
+| Contrôleur | `/connexion/controleur` |
+| Chauffeur | `/connexion/chauffeur` |
+
+- La page des étudiants ne mentionne plus le personnel.
+- Les pages du personnel ne sont pas référencées par les moteurs de recherche.
+- Le serveur vérifie aussi le type de compte : un chauffeur ne peut pas se connecter par la page administrateur (message « Identifiant ou mot de passe incorrect »).
+- La déconnexion ramène chaque utilisateur à la page de connexion de son espace.
+
+## Ajouter beaucoup de cars (plus de 22)
+
+*Admin › Tarifs des cars › Ajouter des cars* : aucune limite sur le nombre de cars. Trois façons d'en enregistrer :
+- **Un car** : saisir le nom (ex. `CAR 23`).
+- **Plusieurs à la suite** : « du car n° 23 au car n° 40 » crée CAR 23 … CAR 40 d'un coup.
+- **Liste de noms** : un car par ligne (ou séparés par des virgules).
+
+Les cars déjà enregistrés sont ignorés (aperçu avant validation, 200 cars maximum par ajout). Ensuite, définissez le tarif de chaque car, cochez ses lignes (*Lignes et arrêts*) et importez sa liste d'étudiants : les cars apparaissent automatiquement partout (import, contrôleur, chauffeur, suivi).
+
+## Logo et illustration
+- `public/logo.svg` + `components/Marque.tsx` : pictogramme (car + toque) utilisé dans les en-têtes et les icônes de l'application.
+- `public/fond-connexion.jpg` : fond du panneau gauche de la page de connexion (ordinateur) ; `public/illustration-depart.png` : même illustration en format paysage (téléphone). `public/logo-iua.png` : logo IUA fourni, fond transparent.
+
+## Lignes, arrêts et messages d'arrivée
+- **Ligne** = une zone desservie (ex. « Yopougon – 2ᵉ pont »). *Admin › Lignes et arrêts* : 1) créer les lignes, 2) cocher les lignes desservies par chaque car (plusieurs cars par ligne possibles : un étudiant est accepté dans tout car de sa ligne).
+- **Arrêt** = point de ramassage d'une ligne (ex. « Carrefour de la pharmacie »). Ajoutez-les sous chaque ligne, avec leur **position GPS** (bouton « Utiliser ma position actuelle » sur place) et un rayon d'arrivée (100 m par défaut).
+- **Par défaut** : un car qui dessert une ligne dessert automatiquement **tous les arrêts de cette ligne** (aucune coche supplémentaire par car ; un nouvel arrêt est tout de suite valable pour tous les cars de la ligne).
+- **Message d'arrivée** : quand le car du chauffeur entre dans le rayon d'un arrêt de sa ligne (détection automatique via sa position), ou quand le chauffeur appuie sur « Je suis arrivé à l'arrêt… » (onglet Carte), un message « CAR X est arrivé à l'arrêt Y (ligne Z) » est envoyé à **tous les étudiants dont le car dessert cette ligne**. À chaque passage : pause de 15 min (auto) / 2 min (manuel) pour le même car et le même arrêt.
+- **Côté étudiant** : encart « Arrivées des cars » (mis à jour toutes les 15 s) + notification du navigateur si autorisée. Le message n'arrive que **application ouverte** ; une notification application fermée demande le Web Push ou des SMS.
+- Les tables (`arrets`, `arrivees_arrets`) se créent automatiquement au premier lancement.

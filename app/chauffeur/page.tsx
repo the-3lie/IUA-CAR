@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Btn, Carte, Chargement, Message, Selection, cx } from '@/components/ui';
 import { Marque } from '@/components/Marque';
+import BoutonTheme from '@/components/BoutonTheme';
 import Lecteur from '@/components/controleur/Lecteur';
 import CarteLeaflet from '@/components/CarteLeaflet';
 import FicheScan from '@/components/chauffeur/FicheScan';
@@ -26,6 +27,7 @@ export default function Chauffeur() {
   const [gps, setGps] = useState<Gps>({ statut: 'inactif' });
   const [pos, setPos] = useState<Pos | null>(null);
   const [onglet, setOnglet] = useState<Onglet>('carte');
+  const [arrets, setArrets] = useState<{ id: number; nom: string; ligne: string }[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
   const [maintenant, setMaintenant] = useState(Date.now());
 
@@ -70,6 +72,16 @@ export default function Chauffeur() {
     try { setSigs((await api<{ signalements: Signalement[] }>('/api/chauffeur/signalement', { delai: 8000 })).signalements); } catch { /* garde la liste */ }
   }, []);
   useEffect(() => { if (enRoute) chargerSigs(); }, [enRoute, chargerSigs]);
+  useEffect(() => {
+    if (!enRoute || !carId) return;
+    api<{ arrets: { id: number; nom: string; ligne: string }[] }>(`/api/chauffeur/arrivee?car_id=${carId}`, { delai: 10000 }).then((r) => setArrets(r.arrets)).catch(() => {});
+  }, [enRoute, carId]);
+  async function arriveeManuelle(arretId: number, nom: string) {
+    try {
+      const r = await api<{ envoye: boolean }>('/api/chauffeur/arrivee', { delai: 10000, corps: { car_id: carId, arret_id: arretId } });
+      setMsg(r.envoye ? { type: 'succes', texte: `Arrivée à « ${nom} » : les étudiants ont été prévenus.` } : { type: 'attention', texte: `Les étudiants ont déjà été prévenus pour « ${nom} » il y a un instant.` });
+    } catch (e) { setMsg({ type: 'erreur', texte: (e as ErreurApi).message }); }
+  }
 
   /* ---------- localisation ---------- */
   const envoyer = useCallback(async (force = false) => {
@@ -80,6 +92,10 @@ export default function Chauffeur() {
     try {
       await api('/api/chauffeur/position', { delai: 8000, corps: { car_id: c, lat: p.lat, lng: p.lng, precision_m: p.precision, vitesse: p.vitesse } });
       setGps((g) => ({ ...g, envoye: Date.now(), echecEnvoi: false }));
+      // Arrivée à un arrêt (détection automatique) → message aux étudiants de la ligne
+      api<{ arret: string | null; envoye: boolean }>('/api/chauffeur/arrivee', { delai: 8000, corps: { car_id: c, lat: p.lat, lng: p.lng } })
+        .then((r) => { if (r.arret && r.envoye) setMsg({ type: 'succes', texte: `Arrivée à « ${r.arret} » : les étudiants ont été prévenus.` }); })
+        .catch(() => {});
     } catch (e) {
       if ((e as ErreurApi).status === 401) return; // api() redirige déjà vers la connexion
       setGps((g) => ({ ...g, echecEnvoi: true }));
@@ -184,6 +200,7 @@ export default function Chauffeur() {
   const entete = (
     <header className="flex items-center justify-between px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
       <Marque />
+      <BoutonTheme className="ml-auto" />
       <button onClick={deconnecter} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-encre-2 underline underline-offset-4">Déconnexion</button>
     </header>
   );
@@ -246,12 +263,28 @@ export default function Chauffeur() {
         <div role="tablist" className="grid grid-cols-3 rounded-xl bg-trait/60 p-1">
           {([['carte', 'Carte'], ['scanner', 'Scanner'], ['signaler', 'Signaler']] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)}
-              className={cx('min-h-12 rounded-lg text-base font-bold', onglet === k ? 'bg-encre text-white' : 'text-encre-2')}>{l}</button>
+              className={cx('min-h-12 rounded-lg text-base font-bold', onglet === k ? 'bg-iua text-white' : 'text-encre-2')}>{l}</button>
           ))}
         </div>
 
         {onglet === 'carte' && (
-          pos ? <CarteLeaflet marqueurs={marq} suivre className="h-[55vh] min-h-72" /> : <Chargement texte="En attente de la position…" />
+          <>
+            {pos ? <CarteLeaflet marqueurs={marq} suivre className="h-[55vh] min-h-72" /> : <Chargement texte="En attente de la position…" />}
+            {arrets.length > 0 && (
+              <Carte className="mt-3 p-4">
+                <p className="font-display text-lg font-extrabold">Je suis arrivé à l’arrêt…</p>
+                <p className="text-sm text-encre-2">Prévient les étudiants de la ligne. (Fait aussi automatiquement quand le GPS de l’arrêt est renseigné.)</p>
+                {[...new Set(arrets.map((a) => a.ligne))].map((ligne) => (
+                  <div key={ligne} className="mt-3">
+                    <p className="text-sm font-bold text-encre-2">Ligne {ligne}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {arrets.filter((a) => a.ligne === ligne).map((a) => <Btn key={a.id} variante="contour" onClick={() => arriveeManuelle(a.id, a.nom)}>{a.nom}</Btn>)}
+                    </div>
+                  </div>
+                ))}
+              </Carte>
+            )}
+          </>
         )}
 
         {onglet === 'scanner' && (
@@ -280,7 +313,7 @@ export default function Chauffeur() {
               <h2 className="font-display text-xl font-extrabold">Je suis en retard</h2>
               <div className="flex flex-wrap gap-2">
                 {MINUTES_RETARD.map((m) => (
-                  <button key={m} aria-pressed={minutes === m} onClick={() => setMinutes(m)} className={cx('min-h-12 min-w-16 rounded-xl border-2 px-3 font-bold', minutes === m ? 'border-encre bg-car' : 'border-trait bg-surface')}>{m} min</button>
+                  <button key={m} aria-pressed={minutes === m} onClick={() => setMinutes(m)} className={cx('min-h-12 min-w-16 rounded-xl border-2 px-3 font-bold', minutes === m ? 'border-iua bg-car' : 'border-trait bg-surface')}>{m} min</button>
                 ))}
               </div>
               <Btn variante="jaune" className="w-full" chargement={envoi} onClick={() => signaler({ type: 'retard', car_id: carId, minutes, message: note || undefined }, `Retard de ${minutes} min signalé à l’administration.`)}>Signaler le retard</Btn>
@@ -290,7 +323,7 @@ export default function Chauffeur() {
               <h2 className="font-display text-xl font-extrabold">Incident ou difficulté</h2>
               <div className="grid grid-cols-2 gap-2">
                 {CATEGORIES_INCIDENT.map((c) => (
-                  <button key={c.id} aria-pressed={categorie === c.id} onClick={() => setCategorie(c.id)} className={cx('min-h-12 rounded-xl border-2 px-3 text-left font-bold', categorie === c.id ? 'border-encre bg-car' : 'border-trait bg-surface')}>{c.label}</button>
+                  <button key={c.id} aria-pressed={categorie === c.id} onClick={() => setCategorie(c.id)} className={cx('min-h-12 rounded-xl border-2 px-3 text-left font-bold', categorie === c.id ? 'border-iua bg-car' : 'border-trait bg-surface')}>{c.label}</button>
                 ))}
               </div>
               <Btn variante="danger" className="w-full" chargement={envoi} onClick={() => signaler({ type: 'incident', car_id: carId, categorie, message: note || undefined }, 'Incident signalé à l’administration.')}>Signaler l’incident</Btn>
@@ -298,7 +331,7 @@ export default function Chauffeur() {
 
             <label className="block">
               <span className="mb-1.5 block text-sm font-semibold">Précision (facultatif, valable pour le retard ou l’incident)</span>
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} placeholder="Ex. : pneu crevé au carrefour de…" className="w-full rounded-xl border-2 border-trait bg-surface p-3 text-base focus:border-encre focus:outline-none" />
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} placeholder="Ex. : pneu crevé au carrefour de…" className="w-full rounded-xl border-2 border-trait bg-surface p-3 text-base focus:border-iua focus:outline-none" />
             </label>
 
             {sigs.length > 0 && (

@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { COOKIE, verifier, type Role } from '@/lib/jwt';
 
-const ESPACES: { prefixe: string; role: Role }[] = [
-  { prefixe: '/etudiant', role: 'etudiant' },
-  { prefixe: '/controleur', role: 'controleur' },
-  { prefixe: '/chauffeur', role: 'chauffeur' },
-  { prefixe: '/admin', role: 'admin' },
+const ESPACES: { prefixe: string; role: Role; connexion: string }[] = [
+  { prefixe: '/etudiant', role: 'etudiant', connexion: '/connexion' },
+  { prefixe: '/controleur', role: 'controleur', connexion: '/connexion/controleur' },
+  { prefixe: '/chauffeur', role: 'chauffeur', connexion: '/connexion/chauffeur' },
+  { prefixe: '/admin', role: 'admin', connexion: '/connexion/admin' },
 ];
 
 export async function middleware(req: NextRequest) {
@@ -15,7 +15,7 @@ export async function middleware(req: NextRequest) {
   const session = await verifier(req.cookies.get(COOKIE)?.value);
   if (!session || session.role !== espace.role) {
     const url = req.nextUrl.clone();
-    url.pathname = '/connexion';
+    url.pathname = espace.connexion;
     url.search = '';
     return NextResponse.redirect(url);
   }

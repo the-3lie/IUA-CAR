@@ -14,11 +14,11 @@ export function Spinner({ className }: { className?: string }) {
 
 type Variante = 'primaire' | 'jaune' | 'contour' | 'danger' | 'discret';
 const VARIANTES: Record<Variante, string> = {
-  primaire: 'bg-encre text-white hover:bg-[#12294a] active:bg-black',
-  jaune: 'bg-car text-encre hover:bg-[#ffcd3a] active:bg-car-fonce',
-  contour: 'bg-surface text-encre border-2 border-encre hover:bg-fond',
+  primaire: 'bg-iua text-white hover:bg-iua-fonce active:bg-encre',
+  jaune: 'bg-car text-encre hover:bg-car/80 active:bg-car-fonce',
+  contour: 'bg-surface text-encre border-2 border-iua hover:bg-fond',
   danger: 'bg-danger text-white hover:bg-[#a81f26]',
-  discret: 'bg-transparent text-encre-2 hover:bg-black/5 underline-offset-4',
+  discret: 'bg-transparent text-encre-2 hover:bg-encre/10 underline-offset-4',
 };
 
 export function Btn({
@@ -50,7 +50,7 @@ export function Champ({
       <input
         id={ident}
         {...p}
-        className="min-h-12 w-full rounded-xl border-2 border-trait bg-surface px-3.5 text-base placeholder:text-encre-2/50 focus:border-encre focus:outline-none"
+        className="min-h-12 w-full rounded-xl border-2 border-trait bg-surface px-3.5 text-base placeholder:text-encre-2/50 focus:border-iua focus:outline-none"
       />
       {aide && !erreur && <p className="mt-1 text-sm text-encre-2">{aide}</p>}
       {erreur && <p className="mt-1 text-sm font-medium text-danger">{erreur}</p>}
@@ -68,7 +68,7 @@ export function Selection({
       <select
         id={ident}
         {...p}
-        className="min-h-12 w-full rounded-xl border-2 border-trait bg-surface px-3 text-base focus:border-encre focus:outline-none"
+        className="min-h-12 w-full rounded-xl border-2 border-trait bg-surface px-3 text-base focus:border-iua focus:outline-none"
       >
         {children}
       </select>
@@ -79,7 +79,7 @@ export function Selection({
 export function Message({ type = 'erreur', children }: { type?: 'erreur' | 'info' | 'succes' | 'attention'; children: ReactNode }) {
   const s = {
     erreur: 'bg-danger-clair text-danger border-danger/40',
-    info: 'bg-white text-encre border-trait',
+    info: 'bg-surface text-encre border-trait',
     succes: 'bg-ok-clair text-ok border-ok/40',
     attention: 'bg-alerte-clair text-alerte-texte border-alerte-texte/30',
   }[type];
@@ -92,7 +92,7 @@ export function Message({ type = 'erreur', children }: { type?: 'erreur' | 'info
 
 const STATUT_STYLE: Record<Statut, string> = {
   en_regle: 'bg-ok text-white',
-  solde_a_payer: 'bg-alerte text-encre',
+  solde_a_payer: 'bg-alerte text-nuit',
   non_solde: 'bg-danger text-white',
 };
 

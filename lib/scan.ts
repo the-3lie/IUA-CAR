@@ -54,7 +54,13 @@ function horodatageValide(h?: string): number {
 export async function traiterLot(entrees: ScanEntree[], controleurId: number): Promise<ScanSortie[]> {
   if (entrees.length === 0) return [];
   const regle = await getRegle();
-  const cars = await sql<{ id: number; nom: string }>`SELECT id, nom FROM cars`;
+  const cars = await sql<{ id: number; nom: string; lignes: number[] }>`
+    SELECT c.id, c.nom, COALESCE(array_agg(cl.ligne_id) FILTER (WHERE cl.ligne_id IS NOT NULL), '{}') AS lignes
+      FROM cars c LEFT JOIN car_lignes cl ON cl.car_id = c.id GROUP BY c.id`;
+  const arretsDe = (id: number | null) => cars.find((c) => c.id === id)?.lignes ?? [];
+  // Un étudiant peut monter dans n'importe quel car qui passe à (au moins) un des arrêts de son car.
+  const memeLigne = (carEtudiant: number | null, carScan: number) =>
+    carEtudiant === carScan || (carEtudiant != null && arretsDe(carEtudiant).some((a) => arretsDe(carScan).includes(a)));
   const nomCar = (id: number | null) => cars.find((c) => c.id === id)?.nom ?? '—';
   for (const e of entrees) {
     if (!cars.some((c) => c.id === e.car_id)) throw new ApiError(400, 'Car inconnu. Rechargez la liste.');
@@ -76,7 +82,7 @@ export async function traiterLot(entrees: ScanEntree[], controleurId: number): P
     ...dejaVus.map((r) => r.etudiant_id).filter((x: unknown): x is number => !!x),
   ];
   const etudiants = await query<any>(
-    `SELECT id, matricule, nom, car_id, montant_du, total_paye, solde, actif, jeton_qr, photo
+    `SELECT id, matricule, nom, car_id, montant_du, total_paye, solde, req_t1, req_t2, req_t3, actif, jeton_qr, photo
        FROM etudiants WHERE jeton_qr = ANY($1::text[]) OR id = ANY($2::int[]) OR matricule = ANY($3::text[])
           OR regexp_replace(matricule, '[^A-Z0-9]', '', 'g') = ANY($4::text[])`,
     [jetons, ids, matricules, cles],
@@ -143,7 +149,7 @@ export async function traiterLot(entrees: ScanEntree[], controleurId: number): P
       } else if (q.type === 'jeton') {
         etudiant = parJeton.get(q.jeton);
         if (!etudiant) { resultat = 'invalide'; detail = 'QR inconnu ou périmé (régénéré)'; }
-        else ({ resultat, detail } = evaluer(etudiant, e.car_id, regle, nomCar, new Date(t)));
+        else ({ resultat, detail } = evaluer(etudiant, e.car_id, regle, nomCar, new Date(t), memeLigne));
       } else {
         // Le QR contient un matricule : on le compare à la base.
         etudiant = trouver(q.candidats);
@@ -152,12 +158,12 @@ export async function traiterLot(entrees: ScanEntree[], controleurId: number): P
           nomSaisi = `Matricule ${q.matricule}`;
           resultat = 'non_inscrit';
           detail = `Matricule ${q.matricule} absent de la base`;
-        } else ({ resultat, detail } = evaluer(etudiant, e.car_id, regle, nomCar, new Date(t)));
+        } else ({ resultat, detail } = evaluer(etudiant, e.car_id, regle, nomCar, new Date(t), memeLigne));
       }
     } else if (e.etudiant_id) {
       etudiant = parId.get(e.etudiant_id);
       if (!etudiant) { resultat = 'invalide'; detail = 'Étudiant introuvable'; }
-      else ({ resultat, detail } = evaluer(etudiant, e.car_id, regle, nomCar, new Date(t)));
+      else ({ resultat, detail } = evaluer(etudiant, e.car_id, regle, nomCar, new Date(t), memeLigne));
     } else {
       nomSaisi = (e.nom_saisi ?? '').trim().slice(0, 120) || 'Sans nom';
       resultat = 'non_inscrit';

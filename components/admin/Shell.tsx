@@ -2,13 +2,16 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Marque } from '@/components/Marque';
+import BoutonTheme from '@/components/BoutonTheme';
 import { cx } from '@/components/ui';
 import { deconnecter } from '@/lib/client';
 
 const LIENS = [
   { href: '/admin', texte: 'Tableau de bord' },
-  { href: '/admin/suivi', texte: 'Suivi des cars' },
+  { href: '/admin/tarifs', texte: 'Tarifs des cars' },
   { href: '/admin/import', texte: 'Import Excel' },
+  { href: '/admin/lignes', texte: 'Lignes et arrêts' },
+  { href: '/admin/suivi', texte: 'Suivi des cars' },
   { href: '/admin/etudiants', texte: 'Étudiants' },
   { href: '/admin/controleurs', texte: 'Contrôleurs et chauffeurs' },
   { href: '/admin/rapports', texte: 'Rapports' },
@@ -23,7 +26,7 @@ export default function Shell({ nom, children }: { nom: string; children: React.
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
       {/* Bureau : barre latérale */}
-      <aside className="hidden flex-col justify-between bg-encre p-5 text-white lg:flex lg:sticky lg:top-0 lg:h-dvh">
+      <aside className="hidden flex-col justify-between bg-profond p-5 text-white lg:flex lg:sticky lg:top-0 lg:h-dvh">
         <div>
           <Marque clair />
           <nav className="mt-8 flex flex-col gap-1" aria-label="Administration">
@@ -43,17 +46,23 @@ export default function Shell({ nom, children }: { nom: string; children: React.
           </nav>
         </div>
         <div>
-          <p className="text-sm text-white/60">Connecté : {nom}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-white/60">Connecté : {nom}</p>
+            <BoutonTheme sur="bleu" />
+          </div>
           <button onClick={deconnecter} className="mt-1 min-h-11 font-semibold underline underline-offset-4">Déconnexion</button>
         </div>
       </aside>
 
       <div className="min-w-0">
         {/* Mobile : barre du haut + onglets défilants */}
-        <header className="sticky top-0 z-20 bg-encre text-white lg:hidden">
+        <header className="sticky top-0 z-20 bg-profond text-white lg:hidden">
           <div className="flex items-center justify-between px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <Marque clair />
-            <button onClick={deconnecter} className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4">Déconnexion</button>
+            <div className="flex items-center gap-1">
+              <BoutonTheme sur="bleu" />
+              <button onClick={deconnecter} className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4">Déconnexion</button>
+            </div>
           </div>
           <nav className="flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Administration">
             {LIENS.map((l) => (

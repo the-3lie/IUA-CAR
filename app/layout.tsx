@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: 'Paiement et accès aux cars universitaires.',
   applicationName: 'Contrôle Car',
   appleWebApp: { capable: true, title: 'Contrôle Car', statusBarStyle: 'black-translucent' },
-  icons: { icon: '/icons/icon-192.png', apple: '/icons/icon-192.png' },
+  icons: { icon: [{ url: '/icons/icon-192.png', sizes: '192x192' }], apple: '/icons/icon-192.png' },
   robots: { index: false, follow: false },
 };
 
@@ -15,13 +15,21 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0b1d33',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#014F8C' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1624' },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{var t=localStorage.getItem('cc-theme');if(t==='clair'||t==='sombre')document.documentElement.setAttribute('data-theme',t)}catch(e){}",
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
