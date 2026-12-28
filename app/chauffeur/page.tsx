@@ -298,7 +298,7 @@ export default function Chauffeur() {
             {camera ? (
               <>
                 <Lecteur onCode={surCode} />
-                <p className="text-center text-sm text-encre-2">Présentez la carte ou le QR code de l’étudiant · {compte.ok} en règle · {compte.refus} à vérifier ou refusé(s)</p>
+                <p className="text-center text-sm text-encre-2">Montrez la carte ou le QR code de l’étudiant · {compte.ok} en règle · {compte.refus} à vérifier ou refusé(s)</p>
                 <Btn variante="contour" className="w-full" onClick={() => setCamera(false)}>Arrêter la caméra</Btn>
               </>
             ) : (
